@@ -47,6 +47,15 @@ const LARGO_A: Track = [[64, 1.5], [67, 0.5], [67, 2], [64, 1.5], [62, 0.5], [60
 const DESP_BE: Track = [[62, 1.5], [60, 0.5], [62, 1], [64, 0.5], [62, 0.5]];
 const DESP_END: Track = [[60, 1.5], [57, 0.5], [57, 1], [55, 1]];
 
+// --- Nivel 4: Noche de paz con acordes partidos ---
+
+/** Un compás de 3/4 con el acorde partido en negras, de grave a agudo. */
+const broken = (...ms: number[]): Track => ms.map((m) => [m, 1]);
+const DO = broken(48, 52, 55);
+const FA = broken(53, 57, 60);
+const SOL7_A = broken(47, 53, 55);
+const SOL7_B = broken(50, 53, 55);
+
 // --- Nivel 4: Para Elisa ---
 
 const E_TURN: Track = [[76, 0.5], [75, 0.5], [76, 0.5], [71, 0.5], [74, 0.5], [72, 0.5]];
@@ -183,5 +192,18 @@ export const MORE: SongDef[] = [
     l: [[0, 6], ...L_A, [0, 1.5], ...L_E, [0, 1.5], ...L_A, [0, 4.5], ...L_A, [0, 1.5], ...L_E, [0, 1.5], [45, 0.5], [52, 0.5], [57, 2]],
     // un tramo por compás con arpegio de la izquierda; el giro Mi–Re♯ va sin pedal
     pedal: [...chain(6, 9, 12, 15), ...chain(18, 21, 24, 27)],
+  },
+  {
+    id: "nochedepaz2", title: "Noche de paz a dos manos", level: "Nivel 4 · Gruber · 3/4 · Acordes partidos · Pedal", tempo: 80, bar: 3, px: 60,
+    origin: "Franz Xaver Gruber (1787–1863), «Stille Nacht», 1818; arreglo",
+    r: [...NOCHE_A, ...NOCHE_A, [74, 2], [74, 1], [71, 3], [72, 2], [72, 1], [67, 3],
+      ...NOCHE_B, ...NOCHE_A, ...NOCHE_B, ...NOCHE_A,
+      [74, 2], [74, 1], [77, 1.5], [74, 0.5], [71, 1], [72, 3], [76, 3],
+      [72, 1], [67, 1], [64, 1], [67, 1.5], [65, 0.5], [62, 1], [60, 3, { tie: true }], [60, 3]],
+    l: [...DO, ...DO, ...DO, ...DO, ...SOL7_A, ...SOL7_B, ...DO, ...DO,
+      ...FA, ...FA, ...DO, ...DO, ...FA, ...FA, ...DO, ...DO,
+      ...SOL7_A, ...SOL7_B, ...DO, ...DO, ...DO, ...broken(47, 50, 55), ...DO, [48, 3]],
+    // un tramo por compás; los dos últimos compases (nota ligada) en un solo tramo
+    pedal: [...every(3, 0, 66), ...chain(66, 72)],
   },
 ];

@@ -177,7 +177,7 @@ export const ORDER: readonly string[] = [
   // Nivel 3
   "pregunta", "oda2", "largo", "oda-acordes", "despedida", "nochedepaz", "cuna", "minueto", "elisa",
   // Nivel 4
-  "estrellita2", "martinillo-canon", "canon", "rema", "preludio", "elisa2", "greensleeves",
+  "estrellita2", "nochedepaz2", "martinillo-canon", "canon", "rema", "preludio", "elisa2", "greensleeves",
 ];
 
 const ALL = [...BASE, ...PRO, ...MORE];

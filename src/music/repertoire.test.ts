@@ -100,7 +100,7 @@ describe.each(MORE.map((s) => [s.id, s] as const))("pieza nueva %s", (_id, song)
 });
 
 describe("pedal (009)", () => {
-  const WITH = ["oda2", "oda-acordes", "cuna", "largo", "despedida", "nochedepaz", "estrellita2", "canon", "preludio", "greensleeves", "elisa2"];
+  const WITH = ["oda2", "oda-acordes", "cuna", "largo", "despedida", "nochedepaz", "estrellita2", "canon", "preludio", "greensleeves", "elisa2", "nochedepaz2"];
   const WITHOUT = ["minueto", "elisa", "pregunta", "martinillo-canon", "rema"];
 
   it("ninguna pieza de nivel 1–2 lleva pedal (FR-002)", () => {
