@@ -45,6 +45,14 @@ Objetivo: un producto público para aprender piano desde cero con un teclado MID
 - Las canciones largas se aprenden en tres o cuatro lecciones: primero por partes (con el bucle de compases) y al final completas.✅
 - Historial y estadísticas por camino (lecciones, técnica, lectura y canciones).✅
 
+# v0.9 . Control sobre el pentagrama
+
+- Al hacer click o tocar sobre el pentagrama en el modo escuchar, la reproducción se detiene o se reanuda.
+
+- Al arrastrar el pentagrama hacia atrás o hacia delante con el ratón o el dedo, se retrocede o avanza, cuando el usuario deja de arrastrar (levanta botón derecho o dedo), se detendrá en la próxima nota donde se posicione la línea de tiempo. El movimiento de arrastre debe ser suave. Cuando se arrastra en modo bucle, no se podrá sobrepasar el inicio ni el fin del bucle.
+
+- Dentro del curso, todas las lecciones, juegos y canciones cuentan con un botón en la esquina superior izquierda para volver al inicio de Tecla, con el logotipo de tecla.
+
 ## v1.0 · Cuentas
 - Registro e inicio de sesión (Supabase) y progreso sincronizado entre dispositivos.
 - Dominio propio, analítica respetuosa con la privacidad y página de presentación.
