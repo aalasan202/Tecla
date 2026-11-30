@@ -10,6 +10,8 @@ import { MIDI_HELP } from "../midi/useMidi";
 import { ensureAudio, playTone } from "../audio/synth";
 import type { Notation } from "../music/theory";
 import { TopBar } from "../components/TopBar";
+import { LatencyTest } from "../components/LatencyTest";
+import { LATENCY_MAX, LATENCY_STEP, clampLatency } from "../engine/latency";
 import { offlineSupported, usePwaStatus } from "../pwa/sw";
 import { promptInstall, useInstallOption } from "../pwa/install";
 
@@ -19,6 +21,8 @@ export function SettingsScreen() {
   const [confirmReset, setConfirmReset] = useState(false);
   const { offlineReady } = usePwaStatus();
   const install = useInstallOption();
+  // prueba de latencia (016): en reposo, en marcha, a repetir o con el valor medido
+  const [latency, setLatency] = useState<"idle" | "testing" | "retry" | { measured: number }>("idle");
 
   return (
     <div className="screen">
@@ -52,6 +56,52 @@ export function SettingsScreen() {
           </a>
           ).
         </p>
+      </section>
+
+      <section className="panel">
+        <h2>Latencia</h2>
+        <p>
+          Con auriculares Bluetooth o en algunos móviles, lo que tocas tarda en llegar. Tocar descuenta este retraso al puntuar para que las
+          notas a tiempo no cuenten como tarde.
+        </p>
+        <label className="field latency-field">
+          <span>
+            Retraso: <strong>{s.latencyMs} ms</strong>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={LATENCY_MAX}
+            step={LATENCY_STEP}
+            value={s.latencyMs}
+            onChange={(e) => settings.set({ latencyMs: clampLatency(Number(e.target.value)) })}
+          />
+        </label>
+        {latency === "testing" ? (
+          <LatencyTest
+            onCancel={() => setLatency("idle")}
+            onDone={(ms) => {
+              if (ms === null) setLatency("retry");
+              else {
+                settings.set({ latencyMs: ms });
+                setLatency({ measured: ms });
+              }
+            }}
+          />
+        ) : (
+          <>
+            {latency === "retry" && <p className="latency-msg">No se ha podido medir. Repite la prueba tocando a la vez que cada clic.</p>}
+            {typeof latency === "object" && <p className="latency-msg">Latencia medida: {latency.measured} ms.</p>}
+            <div className="row">
+              <button className="btn primary" onClick={() => setLatency("testing")}>
+                Calcular
+              </button>
+              <button className="btn" disabled={s.latencyMs === 0} onClick={() => settings.set({ latencyMs: 0 })}>
+                Poner a 0
+              </button>
+            </div>
+          </>
+        )}
       </section>
 
       <section className="panel">

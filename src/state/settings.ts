@@ -1,5 +1,6 @@
 import { createStore } from "./store";
 import type { Notation } from "../music/theory";
+import { clampLatency } from "../engine/latency";
 
 export type { Notation };
 export type Theme = "auto" | "light" | "dark";
@@ -21,6 +22,8 @@ export interface Settings {
   dailyGoal: DailyGoal;
   /** Solo en desarrollo (`npm run dev`): abre todos los niveles del Curso. */
   devUnlock: boolean;
+  /** Retardo (ms, 0–300) que Tocar descuenta al puntuar (016). */
+  latencyMs: number;
 }
 
 export const settings = createStore<Settings>(
@@ -34,7 +37,12 @@ export const settings = createStore<Settings>(
     pedalHelpSeen: false,
     dailyGoal: 0,
     devUnlock: false,
+    latencyMs: 0,
   },
   undefined,
-  (s) => ((DAILY_GOALS as readonly number[]).includes(s.dailyGoal) ? s : { ...s, dailyGoal: 0 }),
+  (s) => ({
+    ...s,
+    dailyGoal: (DAILY_GOALS as readonly number[]).includes(s.dailyGoal) ? s.dailyGoal : 0,
+    latencyMs: clampLatency(s.latencyMs),
+  }),
 );

@@ -690,3 +690,11 @@ a.btn.primary { color: var(--on-accent); }
 .midi-notice strong { font-size: 15px; }
 .midi-notice-close { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
 .reading > .midi-notice { position: static; margin: 0 0 10px; }
+
+/* 016: ajuste de latencia */
+.latency-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 4px 0 12px; }
+.latency-field input[type="range"] { flex: 1; min-width: 160px; max-width: 360px; width: auto; }
+.latency-msg { font-weight: 600; }
+.latency-test { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.latency-pad { width: 100%; min-height: 120px; border-radius: 16px; border: 2px dashed var(--accent); background: var(--accent-soft); color: var(--ink); font-size: 20px; font-weight: 700; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.latency-pad:active { background: var(--accent); color: var(--on-accent); }

@@ -64,3 +64,25 @@ describe("objetivo diario (011)", () => {
     expect((await loadSettings()).get().dailyGoal).toBe(0);
   });
 });
+
+describe("latencia (016)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("por defecto es 0, también con ajustes antiguos", async () => {
+    vi.stubGlobal("localStorage", fakeStorage({ "tecla-settings": JSON.stringify({ notation: "latin" }) }));
+    expect((await loadSettings()).get().latencyMs).toBe(0);
+  });
+
+  it("se normaliza al cargar: número, 0–300 y múltiplo de 5", async () => {
+    for (const [saved, expected] of [["abc", 0], [-20, 0], [999, 300], [123, 125]] as const) {
+      vi.stubGlobal("localStorage", fakeStorage({ "tecla-settings": JSON.stringify({ latencyMs: saved }) }));
+      expect((await loadSettings()).get().latencyMs).toBe(expected);
+    }
+  });
+
+  it("se recuerda entre sesiones", async () => {
+    vi.stubGlobal("localStorage", fakeStorage());
+    (await loadSettings()).set({ latencyMs: 180 });
+    expect((await loadSettings()).get().latencyMs).toBe(180);
+  });
+});

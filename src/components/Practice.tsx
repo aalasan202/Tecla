@@ -239,6 +239,7 @@ export function Practice({
         ...(hasChords ? { chordSpread: chordWindow } : {}),
         ...engineRef.current,
         atTempo: prefs.learnAtTempo,
+        latency: prefs.latencyMs,
         loop: loopFrom === undefined || loopTo === undefined ? undefined : { from: loopFrom, to: loopTo },
       },
     );
@@ -254,7 +255,7 @@ export function Practice({
     };
     // el tempo no reinicia la lección
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [score, mode, hands, prefs.learnAtTempo, loopFrom, loopTo]);
+  }, [score, mode, hands, prefs.learnAtTempo, prefs.latencyMs, loopFrom, loopTo]);
 
   useEffect(() => {
     if (lesson.current) lesson.current.tempo = tempo;

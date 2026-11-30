@@ -64,6 +64,8 @@ export interface LessonOptions {
    * pulsación. Sin él, cada nota del acorde se juzga por separado como siempre.
    */
   chordSpread?: number | ((via: InputVia) => number);
+  /** Tocar (016): ms que se descuentan al juzgar cada pulsación (retardo del equipo). */
+  latency?: number;
 }
 
 /** De dónde viene una pulsación: pantalla táctil, ratón, teclado MIDI o letras del ordenador. */
@@ -118,6 +120,8 @@ export class Lesson {
   private timers: ReturnType<typeof setTimeout>[] = [];
   /** Ritmo (010): cualquier tecla vale. */
   private readonly rhythm: boolean;
+  /** Tocar (016): retardo en ms que se descuenta al juzgar; 0 en los demás pasos. */
+  private readonly latency: number;
   /** Ritmo: hora (ms) del último golpe contado, para fundir pulsaciones simultáneas. */
   private lastPress = -Infinity;
   /** Acordes (010): ventana para completar un acorde según el origen de la pulsación. */
@@ -157,6 +161,7 @@ export class Lesson {
     this.start0 = this.loop ? this.loop.from * score.bar : 0;
     this.end = this.loop ? (this.loop.to + 1) * score.bar : score.total;
     this.rhythm = options.rhythm === true;
+    this.latency = mode === "play" ? Math.max(0, options.latency ?? 0) : 0;
     const spread = options.chordSpread;
     this.chordSpread = spread === undefined ? null : typeof spread === "number" ? () => spread : spread;
     this.reset();
@@ -471,7 +476,9 @@ export class Lesson {
       }
     }
 
-    const beat = this.loop ? this.where().b : this.beat();
+    // la pulsación se juzga como si hubiera llegado `latency` ms antes (016)
+    const at = now - this.latency;
+    const beat = this.loop ? this.where(at).b : this.beat(at);
     let best: ScoreNote | null = null;
     let bestDist = Infinity;
     for (const n of this.active()) {
@@ -506,8 +513,13 @@ export class Lesson {
     if (open && now <= open.until) this.spoiled.add(open.unit);
   }
 
-  private beat(): number {
-    return (this.host.now() - this.t0) / 1000 / this.spb - (this.mode === "play" ? COUNT_IN * this.score.pulse : 0);
+  /** Tocar (016): la latencia en pulsos al tempo vigente. */
+  private get lag(): number {
+    return this.latency / 1000 / this.spb;
+  }
+
+  private beat(at = this.host.now()): number {
+    return (at - this.t0) / 1000 / this.spb - (this.mode === "play" ? COUNT_IN * this.score.pulse : 0);
   }
 
   /** Bucle en Escuchar/Tocar: período en pulsos (en Tocar, con un compás de descanso). */
@@ -521,8 +533,8 @@ export class Lesson {
    * de la vuelta y pulso `b` de la partitura con el que se comparan las notas. Cerrada la
    * repetición `k` (ya en el descanso), `b` mira a la siguiente: queda antes de `start`.
    */
-  private where(): { g: number; k: number; local: number; b: number } {
-    const g = this.beat();
+  private where(at?: number): { g: number; k: number; local: number; b: number } {
+    const g = this.beat(at);
     if (g < 0) return { g, k: -1, local: g, b: this.start0 + g };
     const k = Math.floor(g / this.period);
     const local = g - k * this.period;
@@ -687,9 +699,9 @@ export class Lesson {
       if (w.k >= 0) {
         // Escuchar cierra al empezar cada vuelta; Tocar, ya dentro del compás de descanso
         const len = this.end - this.start0;
-        if (w.k > this.closed || (mode === "play" && w.k === this.closed && w.local >= len + LOOP_CLOSE)) {
+        if (w.k > this.closed || (mode === "play" && w.k === this.closed && w.local >= len + LOOP_CLOSE + this.lag)) {
           this.nextRepetition();
-          this.closed = mode === "play" && w.local >= len + LOOP_CLOSE ? w.k + 1 : w.k;
+          this.closed = mode === "play" && w.local >= len + LOOP_CLOSE + this.lag ? w.k + 1 : w.k;
           w = this.where();
         }
         resting = mode === "play" && w.local >= len;
@@ -731,7 +743,7 @@ export class Lesson {
       for (const n of act) {
         const r = this.rt[n.id];
         // un acorde abierto (010) aún puede completarse: no se da por fallado
-        if (!r.judged && beat > n.s + n.win.hit && !this.chordOpen(n.unit)) {
+        if (!r.judged && beat - this.lag > n.s + n.win.hit && !this.chordOpen(n.unit)) {
           r.judged = "miss";
           this.host.mark(n.id, "miss");
         }
@@ -752,7 +764,7 @@ export class Lesson {
       this.host.status(`${this.repPrefix()}${this.measureLabel(beat)}`, "");
     }
 
-    if (!this.loop && beat > score.total + 0.6) return this.complete();
+    if (!this.loop && beat - this.lag > score.total + 0.6) return this.complete();
     this.raf = this.host.frame(this.loop_);
   };
 
