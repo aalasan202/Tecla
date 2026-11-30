@@ -45,13 +45,16 @@ Objetivo: un producto público para aprender piano desde cero con un teclado MID
 - Las canciones largas se aprenden en tres o cuatro lecciones: primero por partes (con el bucle de compases) y al final completas.✅
 - Historial y estadísticas por camino (lecciones, técnica, lectura y canciones).✅
 
-# v0.9 . Control sobre el pentagrama
-
-- Al hacer click o tocar sobre el pentagrama en el modo escuchar, la reproducción se detiene o se reanuda.
-
-- Al arrastrar el pentagrama hacia atrás o hacia delante con el ratón o el dedo, se retrocede o avanza, cuando el usuario deja de arrastrar (levanta botón derecho o dedo), se detendrá en la próxima nota donde se posicione la línea de tiempo. El movimiento de arrastre debe ser suave. Cuando se arrastra en modo bucle, no se podrá sobrepasar el inicio ni el fin del bucle.
-
-- Dentro del curso, todas las lecciones, juegos y canciones cuentan con un botón en la esquina superior izquierda para volver al inicio de Tecla, con el logotipo de tecla.
+## v0.9 · Control sobre el pentagrama y la práctica
+- Al hacer clic o tocar sobre el pentagrama en los modos Escuchar y Aprender, la reproducción se detiene o se reanuda. Un gesto que se mueve menos de unos 8–10 px cuenta como toque; si se mueve más, es un arrastre.
+- Al arrastrar el pentagrama hacia atrás o hacia delante con el ratón o el dedo, se retrocede o avanza. Cuando el usuario deja de arrastrar (levanta el botón izquierdo o el dedo), se detiene en la próxima nota donde quede la línea de tiempo y queda en pausa. Durante el arrastre no suena nada y el movimiento debe ser suave. En modo bucle no se puede sobrepasar el inicio ni el fin del bucle.
+- En el modo Tocar el pentagrama no se puede pausar ni arrastrar, para no falsear la puntuación.
+- Dentro del curso, todas las lecciones, juegos y canciones tienen, junto al botón Atrás en la esquina superior izquierda, el logotipo de Tecla para volver al inicio. Si hay un intento en curso, se pide confirmación antes de salir.
+- La pantalla no se apaga mientras se practica (Wake Lock), aunque se toque solo con el teclado MIDI.
+- Aviso claro si el teclado MIDI se desconecta a mitad de una pieza, y reconexión automática cuando vuelve.
+- Metrónomo opcional en los modos Tocar y Aprender, no solo en la cuenta atrás.
+- Control con el propio piano para quien toca con teclado MIDI: una tecla reservada (por ejemplo, la más grave) para pausar, reanudar o volver a empezar.
+- Ajuste de latencia en Ajustes (en milisegundos), con una pequeña prueba para calcularlo, para que con Bluetooth o en algunos móviles no se marquen como tarde notas tocadas a tiempo.
 
 ## v1.0 · Cuentas
 - Registro e inicio de sesión (Supabase) y progreso sincronizado entre dispositivos.
