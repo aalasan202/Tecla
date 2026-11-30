@@ -22,6 +22,10 @@ import { Popover } from "./Popover";
 import { IconBack, IconSettings } from "./Icons";
 import { goBack, type Route } from "../router";
 import { useCompactLesson } from "../ui/useCompactLesson";
+import { useAttemptInProgress } from "../ui/attempt";
+import { useKeepScreenOn } from "../ui/wakeLock";
+import { HomeLink } from "./HomeLink";
+import { MidiNotice, useMidiNotice } from "./MidiNotice";
 
 /** Escuchar y Aprender (014): la partitura controla la práctica. */
 const SCORE_CONTROL_HINT = " Toca la partitura para pausar o arrástrala para ir atrás o adelante.";
@@ -270,7 +274,17 @@ export function Practice({
   }, [blockedNow]);
 
   const press = useCallback((m: number, via: InputVia) => lesson.current?.input(m, via), []);
-  useMidiInput(useCallback((m: number) => press(m, "midi"), [press]));
+  // se tocó con MIDI en este intento (015, aclaración 3)
+  const usedMidi = useRef(false);
+  useMidiInput(
+    useCallback(
+      (m: number) => {
+        usedMidi.current = true;
+        press(m, "midi");
+      },
+      [press],
+    ),
+  );
 
   const toggleRun = () => {
     const l = lesson.current;
@@ -311,6 +325,7 @@ export function Practice({
     if (!ready || blockedNow) return;
     setResult(null);
     startedAt.current = performance.now();
+    usedMidi.current = false;
     l.start(startAt.current ?? undefined);
     startAt.current = null;
     // un fragmento sin notas de la mano elegida no arranca (el motor ya lo explica en el estado)
@@ -338,6 +353,36 @@ export function Practice({
       setPhase("running");
     } else pauseNow(l);
   };
+
+  // intento en curso (015): logotipo de inicio y pantalla encendida
+  const guardPause = () => {
+    const l = lesson.current;
+    if (l?.running && !l.paused) pauseNow(l);
+  };
+  useAttemptInProgress(running, mode !== "play" ? guardPause : undefined);
+  useKeepScreenOn(running);
+
+  // teclado MIDI perdido a mitad de un intento en el que se tocaba con él (015, contrato § 6)
+  const [notice, closeNotice] = useMidiNotice(() => {
+    const l = lesson.current;
+    if (!l?.running || !usedMidi.current) return false;
+    if (needsMidi) return true; // el efecto blockedNow (012) ya lo para
+    if (l.mode !== "play") {
+      if (!l.paused) pauseNow(l);
+      return true;
+    }
+    // Tocar: se detiene sin puntuar ni registrar
+    l.stop();
+    l.reset();
+    if (startedAt.current !== null) {
+      addPractice((performance.now() - startedAt.current) / 1000, cb.current.timeBucket);
+      startedAt.current = null;
+    }
+    releaseAll();
+    setRunning(false);
+    setStatus(["Teclado MIDI desconectado", ""]);
+    return true;
+  });
 
   // gestos sobre la partitura (014, contrato § 3)
   const canScrub = mode !== "play" && !blockedNow;
@@ -463,6 +508,7 @@ export function Practice({
   );
   const board = (
     <div className={phase === "paused" ? "board paused" : "board"}>
+      <MidiNotice state={notice} onClose={closeNotice} />
       <ScoreView
         ref={staff}
         onReady={() => setReady(true)}
@@ -597,6 +643,7 @@ export function Practice({
           <button type="button" className="icon-btn" aria-label="Atrás" onClick={() => goBack(back)}>
             <IconBack />
           </button>
+          <HomeLink />
           <div className="modes" role="tablist" aria-label="Pasos de la lección">
             {MODES.map(([m, label], i) => (
               <button key={m} className="mode" role="tab" aria-selected={mode === m} aria-label={`${i + 1}. ${label}`} onClick={() => setMode(m)}>
@@ -664,7 +711,7 @@ export function Practice({
 
   return (
     <div className="screen lesson">
-      <TopBar title={song.title} back={back} />
+      <TopBar title={song.title} back={back} home />
 
       <div className="lesson-head">
         <p className="sub">

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { ensureAudio, playTone } from "../audio/synth";
 import { useMidiInput } from "../midi/MidiProvider";
 import { Keyboard, type KeyboardHandle } from "../components/Keyboard";
@@ -17,6 +17,9 @@ import { reading, recordRound } from "../state/reading";
 import { addPractice } from "../state/progress";
 import { touchCourse } from "../state/course";
 import { useCompactLesson } from "../ui/useCompactLesson";
+import { useAttemptInProgress } from "../ui/attempt";
+import { useKeepScreenOn } from "../ui/wakeLock";
+import { MidiNotice, useMidiNotice } from "../components/MidiNotice";
 import type { Route } from "../router";
 
 /** Nombre de una nota tal como se escribe en el contexto, con su octava (Do4, F♯3…). */
@@ -46,6 +49,17 @@ export function ReadingScreen({ level, itemId, back, review = false }: Props) {
   const data = reading.use().levels[String(level) as "1"];
   const weak = useMemo(() => weakKeys(data?.cards ?? {}), [data]);
   const [phase, setPhase] = useState<Phase>({ kind: "start" });
+  // intento en curso (015): logotipo de inicio y pantalla encendida
+  const playing = phase.kind === "playing";
+  useAttemptInProgress(playing);
+  useKeepScreenOn(playing);
+  // teclado MIDI perdido a mitad de una ronda tocada con él: se abandona sin registrar (015, R6)
+  const usedMidi = useRef(false);
+  const [notice, closeNotice] = useMidiNotice(() => {
+    if (phase.kind !== "playing" || !usedMidi.current) return false;
+    setPhase({ kind: "start" });
+    return true;
+  });
 
   useEffect(() => touchCourse(itemId), [itemId]);
 
@@ -54,6 +68,7 @@ export function ReadingScreen({ level, itemId, back, review = false }: Props) {
       const lv = READING_LEVELS[level];
       const context = lv.contexts[Math.floor(Math.random() * lv.contexts.length)];
       const items = pickNotes(poolFor(level, context), reading.get().levels[String(level) as "1"]?.cards ?? {}, kind, Math.random);
+      usedMidi.current = false;
       setPhase({ kind: "playing", round: new ReadingRound({ level, kind, items, context, now: () => performance.now() }) });
     },
     [level],
@@ -75,6 +90,7 @@ export function ReadingScreen({ level, itemId, back, review = false }: Props) {
       <RoundView
         key={phase.round.items.length + ":" + phase.round.kind}
         round={phase.round}
+        usedMidi={usedMidi}
         title={title}
         back={back}
         onDone={(result, answers, seconds) => {
@@ -88,7 +104,8 @@ export function ReadingScreen({ level, itemId, back, review = false }: Props) {
 
   return (
     <div className="screen reading">
-      <TopBar title={title} back={back} />
+      <TopBar title={title} back={back} home />
+      <MidiNotice state={notice} onClose={closeNotice} />
       {phase.kind === "result" ? (
         <section className="panel reading-result">
           <h2>{phase.roundKind === "review" ? "Repaso terminado" : "Ronda terminada"}</h2>
@@ -161,11 +178,13 @@ function RoundView({
   title,
   back,
   onDone,
+  usedMidi,
 }: {
   round: ReadingRound;
   title: string;
   back: Route;
   onDone(result: ReadingResult, answers: ReadingRound["answers"], seconds: number): void;
+  usedMidi: MutableRefObject<boolean>;
 }) {
   const { notation } = settings.use();
   const compact = useCompactLesson();
@@ -207,7 +226,15 @@ function RoundView({
     },
     [round],
   );
-  useMidiInput(press);
+  useMidiInput(
+    useCallback(
+      (m: number) => {
+        usedMidi.current = true;
+        press(m);
+      },
+      [press, usedMidi],
+    ),
+  );
 
   const note = round.current;
   const guide = useMemo(() => (feedback && !feedback.ok ? [{ m: feedback.correct, h: "R" } as ScoreNote] : []), [feedback]);
@@ -215,7 +242,7 @@ function RoundView({
 
   return (
     <div className={`screen reading playing ${compact ? "compact" : ""}`}>
-      <TopBar title={title} back={back} />
+      <TopBar title={title} back={back} home />
       <div className="reading-stage">
         <p className="reading-count" aria-live="polite">
           {Math.min(round.position + 1, notes.length)} de {notes.length}

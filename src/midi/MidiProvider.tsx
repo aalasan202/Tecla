@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from "react";
 import { useMidi, type MidiState } from "./useMidi";
+import { linkChange } from "./link";
 
 type Handler = (note: number, velocity: number) => void;
 
@@ -31,6 +32,19 @@ export function useMidiContext(): MidiContextValue {
   const ctx = useContext(MidiContext);
   if (!ctx) throw new Error("useMidiContext fuera de MidiProvider");
   return ctx;
+}
+
+/** Avisa cuando no queda ningún teclado («lost») o vuelve alguno («back») (015). */
+export function useMidiLink(onChange: (change: "lost" | "back", devices: string[]) => void): void {
+  const { devices } = useMidiContext();
+  const prev = useRef(devices);
+  const latest = useRef(onChange);
+  latest.current = onChange;
+  useEffect(() => {
+    const change = linkChange(prev.current, devices);
+    prev.current = devices;
+    if (change) latest.current(change, devices);
+  }, [devices]);
 }
 
 /** Dirige las notas del teclado MIDI a esta pantalla mientras esté montada. */

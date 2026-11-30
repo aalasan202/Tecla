@@ -30,7 +30,7 @@ export function CourseTip({ tip, back }: { tip: Tip; back: Route }) {
 
   return (
     <div className="screen course-tip">
-      <TopBar title="Consejo" back={back} />
+      <TopBar title="Consejo" back={back} home />
       <article className="panel tip-card">
         <div className="tip-art">
           {tip.art?.kind === "illustration" && <Illustration id={tip.art.id} />}

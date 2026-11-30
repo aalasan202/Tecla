@@ -16,7 +16,7 @@ import { levelLabel, lockedLevelReason } from "./courseItems";
 function Notice({ title, text }: { title: string; text: string }) {
   return (
     <div className="screen">
-      <TopBar title={title} back={{ name: "course" }} />
+      <TopBar title={title} back={{ name: "course" }} home />
       <section className="panel">
         <p>{text}</p>
         <a className="btn primary" href="#curso">

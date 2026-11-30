@@ -5,6 +5,7 @@ import { ensureAudio } from "../audio/synth";
 import { goBack, type Route } from "../router";
 import { usePwaStatus } from "../pwa/sw";
 import { IconBack, IconSettings } from "./Icons";
+import { HomeLink } from "./HomeLink";
 
 interface Props {
   /** Título de la pantalla; sin título se muestra la marca. */
@@ -12,9 +13,11 @@ interface Props {
   /** A dónde vuelve Atrás si no hay historial dentro de la app. */
   back?: Route;
   showSettings?: boolean;
+  /** Logotipo para volver al inicio junto a Atrás (015). */
+  home?: boolean;
 }
 
-export function TopBar({ title, back, showSettings = true }: Props) {
+export function TopBar({ title, back, showSettings = true, home = false }: Props) {
   return (
     <>
       <header className="top">
@@ -24,6 +27,7 @@ export function TopBar({ title, back, showSettings = true }: Props) {
               <IconBack />
             </button>
           )}
+          {home && <HomeLink />}
           {title ? (
             <h1 className="screen-title">{title}</h1>
           ) : (

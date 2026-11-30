@@ -29,7 +29,7 @@ export function LessonScreen({ songId, back = { name: "songs" }, onSession, part
   if (!song) {
     return (
       <div className="screen">
-        <TopBar title="Canción no encontrada" back={back} />
+        <TopBar title="Canción no encontrada" back={back} home />
         <p>
           Esta canción no existe. <a href="#canciones">Ver todas las canciones</a>
         </p>

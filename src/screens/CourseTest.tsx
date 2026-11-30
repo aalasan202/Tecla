@@ -9,6 +9,8 @@ import { levelLabel } from "./courseItems";
 import { hrefFor } from "../router";
 import { recordAttempt } from "../state/history";
 import { makeAttempt } from "../stats/attempts";
+import { useAttemptInProgress } from "../ui/attempt";
+import { useKeepScreenOn } from "../ui/wakeLock";
 
 /**
  * Prueba de nivel (010, FR-020; 012, FR-022): un ejercicio por tema del nivel anterior, seguidos.
@@ -24,11 +26,15 @@ export function CourseTest({ level }: { level: Level }) {
   const [got, setGot] = useState<Record<string, number>>({});
   // mejor nota (0–1) de cada ejercicio en esta pasada: para el historial (011, research R2)
   const [scores, setScores] = useState<Record<string, number>>({});
+  // la prueba empezada y sin terminar es un intento en curso (015)
+  const inTest = step >= 0 && step < exercises.length;
+  useAttemptInProgress(inTest);
+  useKeepScreenOn(inTest);
 
   if (step < 0) {
     return (
       <div className="screen course-test">
-        <TopBar title={`Prueba del nivel ${n}`} back={back} />
+        <TopBar title={`Prueba del nivel ${n}`} back={back} home />
         <section className="panel">
           <h2>{levelLabel(level)}</h2>
           <p>
@@ -50,7 +56,7 @@ export function CourseTest({ level }: { level: Level }) {
     );
     return (
       <div className="screen course-test">
-        <TopBar title={`Prueba del nivel ${n}`} back={back} />
+        <TopBar title={`Prueba del nivel ${n}`} back={back} home />
         <section className="panel">
           {outcome.passed ? (
             <>

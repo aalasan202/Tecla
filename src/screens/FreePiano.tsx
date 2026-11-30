@@ -6,6 +6,7 @@ import { settings } from "../state/settings";
 import { addPractice } from "../state/progress";
 import { Keyboard, type KeyboardHandle } from "../components/Keyboard";
 import { TopBar } from "../components/TopBar";
+import { useKeepScreenOn } from "../ui/wakeLock";
 
 const RANGES = {
   small: { label: "2 octavas", low: 48, high: 71 },
@@ -16,6 +17,8 @@ type RangeKey = keyof typeof RANGES;
 
 /** Si entre dos notas pasan menos de esto, se cuenta como práctica. */
 const ACTIVE_GAP = 15;
+/** Tras esto sin tocar, la pantalla se puede volver a apagar (015, aclaración 4). */
+const AWAKE_MS = 5 * 60 * 1000;
 
 export function FreePiano() {
   const { notation } = settings.use();
@@ -24,8 +27,16 @@ export function FreePiano() {
   const keys = useRef<KeyboardHandle>(null);
   const lastPress = useRef<number | null>(null);
   const pending = useRef(0);
+  // pantalla encendida desde la primera tecla hasta 5 min sin tocar (015, FR-008a)
+  const [awake, setAwake] = useState(false);
+  const sleep = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useKeepScreenOn(awake);
+  useEffect(() => () => void (sleep.current && clearTimeout(sleep.current)), []);
 
   const press = useCallback((m: number) => {
+    setAwake(true);
+    if (sleep.current) clearTimeout(sleep.current);
+    sleep.current = setTimeout(() => setAwake(false), AWAKE_MS);
     ensureAudio();
     playTone(m, 0.8);
     keys.current?.flash(m, "down", 220);

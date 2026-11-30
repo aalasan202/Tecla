@@ -18,7 +18,7 @@ function Explained({ title, pages, back, children }: { title: string; pages: Exp
   const last = page === pages.length - 1;
   return (
     <div className="screen course-lesson">
-      <TopBar title={title} back={back} />
+      <TopBar title={title} back={back} home />
       <ExplainPageView key={page} page={pages[page]} />
       <div className="explain-actions">
         {page > 0 && (

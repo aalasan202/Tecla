@@ -59,6 +59,15 @@ export function useMidi(onNoteOn: (note: number, velocity: number) => void, onPe
       .catch(() => setStatus("blocked"));
   }, [bind]);
 
+  // reconexión (015, R5): algunos sistemas no avisan de los teclados tras suspender el dispositivo
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState === "visible" && access.current) bind(access.current);
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [bind]);
+
   // intento silencioso al abrir: si el permiso ya se concedió, conecta sin preguntar
   useEffect(() => {
     if (!navigator.permissions || !navigator.requestMIDIAccess) return;

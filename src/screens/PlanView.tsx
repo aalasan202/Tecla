@@ -25,7 +25,7 @@ export function PlanView({ song, plan, back, routeFor }: { song: SongDef; plan: 
 
   return (
     <div className="screen plan">
-      <TopBar title={song.title} back={back} />
+      <TopBar title={song.title} back={back} home />
       <section className="panel">
         <p>
           Es una pieza larga ({plan.bars} compases). Apréndela en {n} partes con el bucle ya puesto y, cuando las tengas, tócala completa.

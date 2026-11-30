@@ -267,7 +267,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .mode[aria-selected="true"] i { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .hint { margin: 0; color: var(--muted); font-size: 15px; }
 
-.board { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.board { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .staff-wrap { overflow-x: auto; scrollbar-width: thin; }
 .staff { display: block; }
 .rowh { font: 600 11px var(--body); letter-spacing: 0.04em; }
@@ -680,3 +680,13 @@ a.btn.primary { color: var(--on-accent); }
 .by-path li strong { min-width: 7.5em; }
 .by-path li.none strong { color: var(--muted); }
 .history-filter { flex-wrap: wrap; margin-bottom: 8px; }
+
+/* 015: logotipo de inicio y aviso del teclado MIDI */
+.home-link { padding: 0; overflow: hidden; }
+.home-link svg { display: block; width: 26px; height: 26px; border-radius: 7px; }
+.top-left .home-link { margin-left: -4px; }
+.midi-notice { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 10px 40px 10px 14px; border-radius: 12px; border: 1px solid var(--bad); background: var(--bad-soft); color: var(--ink); font-size: 14px; box-shadow: 0 6px 20px rgb(0 0 0 / .18); }
+.midi-notice.back { border-color: var(--good, var(--accent)); background: var(--accent-soft); }
+.midi-notice strong { font-size: 15px; }
+.midi-notice-close { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+.reading > .midi-notice { position: static; margin: 0 0 10px; }
