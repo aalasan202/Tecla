@@ -126,6 +126,23 @@ export class Lesson {
   private openChord: { unit: number; until: number; judged: "perfect" | "good" } | null = null;
   /** Acordes estropeados por una nota ajena: no puntúan. */
   private spoiled = new Set<number>();
+  /** Pausa (014): `running` sigue en true, sin fotograma ni temporizadores. */
+  private _paused = false;
+  /**
+   * Posición guardada al pausar o con `seek`: en Escuchar, pulsos desde el comienzo (vueltas del
+   * bucle incluidas, como `beat()`); en Aprender libre, el pulso desde el que se reanuda.
+   */
+  private heldAt = 0;
+  /** Aprender: esta pasada se saltó notas hacia delante (no se registra como intento). */
+  private _skipped = false;
+
+  get paused(): boolean {
+    return this._paused;
+  }
+
+  get skipped(): boolean {
+    return this._skipped;
+  }
 
   constructor(
     readonly score: Score,
@@ -170,7 +187,11 @@ export class Lesson {
     this.host.playhead(null);
   }
 
-  start(): void {
+  /**
+   * Empieza el paso. Con `from` (014, pulsos), Escuchar y Aprender empiezan en la primera nota en o
+   * después de ese pulso; Tocar siempre empieza desde el principio.
+   */
+  start(from?: number): void {
     this.stop();
     this.reset();
     this.gi = 0;
@@ -181,31 +202,185 @@ export class Lesson {
     this.rep = 1;
     this.closed = 0;
     this.reps = [];
+    this._skipped = false;
     this.resetJudging();
     if (this.loop && this.mode !== "listen" && !this.active().length) {
       this.host.status(...EMPTY_FRAGMENT);
       return;
     }
     this.running = true;
+    const target = from === undefined || this.mode === "play" ? null : this.target(from);
     if (this.mode === "learn") {
       this.groups = groupByTime(this.active());
       if (!this.groups.length) return this.complete();
+      if (target !== null) {
+        this.placeLearn(target, this.groups[0][0].s);
+        if (this.gi >= this.groups.length) return this.complete();
+      }
       if (this.atTempo) {
-        this.pos = this.start0;
+        this.pos = target ?? this.start0;
         this.lastFrame = this.host.now();
         this.markPending();
         this.loopLearnTempo();
         return;
       }
-      this.learnFrom();
+      this.learnFrom(target ?? this.start0);
       return;
     }
-    this.t0 = this.host.now() + (this.mode === "listen" ? 300 : 0);
+    let ahead = 0;
+    if (target !== null) {
+      this.placeListen(target);
+      ahead = target - this.start0;
+    }
+    this.t0 = this.host.now() + (this.mode === "listen" ? 300 : 0) - ahead * this.spb * 1000;
     this.loop_();
+  }
+
+  /** Notas que empiezan dentro de lo que se practica, de cualquier mano, por orden. */
+  private rangeNotes(): ScoreNote[] {
+    return this.score.notes.filter((n) => this.inRange(n)).sort((a, b) => a.s - b.s);
+  }
+
+  /** Primera nota en o después de `beat` dentro del rango (o la última); null si no hay notas. */
+  private target(beat: number): number | null {
+    const notes = this.rangeNotes();
+    if (!notes.length) return null;
+    return (notes.find((n) => n.s >= beat - 1e-9) ?? notes[notes.length - 1]).s;
+  }
+
+  /** Inicio de la primera y de la última nota del rango practicado (014). */
+  bounds(): [number, number] {
+    const notes = this.rangeNotes();
+    return notes.length ? [notes[0].s, notes[notes.length - 1].s] : [this.start0, this.start0];
+  }
+
+  /** Pulso de la partitura en el que está la línea de tiempo (014). */
+  position(): number {
+    if (!this.running) return this.start0;
+    if (this.mode === "learn") {
+      if (this.atTempo) return this.pos;
+      if (this._paused) return this.heldAt;
+      return this.gi < this.groups.length ? this.groups[this.gi][0].s : this.end;
+    }
+    return this.scoreBeat(this._paused ? this.heldAt : this.beat());
+  }
+
+  /** Escuchar/Tocar: pulso de la partitura para `g` pulsos desde el comienzo. */
+  private scoreBeat(g: number): number {
+    if (g <= 0) return this.start0;
+    if (!this.loop) return Math.min(g, this.end);
+    return this.start0 + Math.min(g % this.period, this.end - this.start0);
+  }
+
+  /** Pausa Escuchar o Aprender en su posición (014). Tocar no se puede pausar. */
+  pause(): boolean {
+    if (this.mode === "play" || !this.running || this._paused) return false;
+    if (this.mode === "listen") this.heldAt = Math.max(0, this.beat());
+    else if (!this.atTempo) this.heldAt = this.gi < this.groups.length ? this.groups[this.gi][0].s : this.end;
+    this.halt();
+    this._paused = true;
+    this.host.status("En pausa", "Toca la partitura para seguir");
+    return true;
+  }
+
+  /** Corta fotograma, temporizadores y sonido, y quita las marcas «suena» que ya no se borrarían. */
+  private halt(): void {
+    this.host.cancelFrame(this.raf);
+    this.timers.forEach(clearTimeout);
+    this.timers = [];
+    this.host.guide([]);
+    this.host.release?.();
+    for (const n of this.score.notes) {
+      const r = this.rt[n.id];
+      if ((this.mode === "listen" || r.auto) && r.played) this.host.mark(n.id, null);
+    }
+  }
+
+  /** Sigue desde donde se pausó, sin margen ni cuenta atrás (014). */
+  resume(): boolean {
+    if (!this._paused) return false;
+    this._paused = false;
+    if (this.mode === "listen") {
+      this.t0 = this.host.now() - this.heldAt * this.spb * 1000;
+      this.loop_();
+    } else if (this.atTempo) {
+      this.lastFrame = this.host.now();
+      this.markPending();
+      this.loopLearnTempo();
+    } else {
+      this.host.playhead(null);
+      if (this.gi >= this.groups.length) {
+        if (this.loop) this.nextRepetition();
+        else this.complete();
+      } else this.learnFrom(this.heldAt);
+    }
+    return true;
+  }
+
+  /**
+   * Lleva Escuchar o Aprender a la primera nota en o después de `beat` (o la última), dentro del
+   * bucle si lo hay, y lo deja en pausa (014). Sin empezar solo calcula el destino y coloca la
+   * línea. Devuelve el pulso del destino; null en Tocar o sin notas.
+   */
+  seek(beat: number): number | null {
+    if (this.mode === "play") return null;
+    const target = this.target(beat);
+    if (target === null) return null;
+    if (this.running) {
+      if (!this._paused) {
+        this.halt();
+        this._paused = true;
+      }
+      if (this.mode === "listen") {
+        this.placeListen(target);
+        // pulsos desde el comienzo: con bucle, dentro de la vuelta en curso
+        this.heldAt = this.loop ? this.closed * this.period + (target - this.start0) : target;
+      } else {
+        const pending = this.gi < this.groups.length ? this.groups[this.gi][0].s : this.end;
+        this.placeLearn(target, pending);
+        if (this.atTempo) this.pos = target;
+        else this.heldAt = target;
+      }
+      this.host.status("En pausa", "Toca la partitura para seguir");
+    }
+    const x = this.score.layout.xAt(target);
+    this.host.playhead(x);
+    this.host.scrollTo(x, false);
+    return target;
+  }
+
+  /** Escuchar: lo anterior al destino ya ha sonado; lo demás, no. */
+  private placeListen(target: number): void {
+    for (const n of this.rangeNotes()) {
+      this.rt[n.id].played = n.s < target - 1e-9;
+      this.host.mark(n.id, null);
+    }
+  }
+
+  /**
+   * Aprender: desde el destino todo vuelve a estar pendiente y sin marca; lo saltado hacia delante
+   * queda sin marca y la pasada deja de contar. `pending` es dónde estaba la práctica.
+   */
+  private placeLearn(target: number, pending: number): void {
+    for (const n of this.rangeNotes()) {
+      const r = this.rt[n.id];
+      if (n.s >= target - 1e-9) {
+        r.done = false;
+        r.played = false;
+        this.host.mark(n.id, null);
+      } else {
+        if (r.auto) r.played = true;
+        if (n.s >= pending - 1e-9) this.host.mark(n.id, null);
+      }
+    }
+    if (target > pending + 1e-9) this._skipped = true;
+    const i = this.groups.findIndex((g) => g[0].s >= target - 1e-9);
+    this.gi = i < 0 ? this.groups.length : i;
   }
 
   stop(): void {
     this.running = false;
+    this._paused = false;
     this.host.cancelFrame(this.raf);
     this.timers.forEach(clearTimeout);
     this.timers = [];
@@ -215,8 +390,10 @@ export class Lesson {
 
   /** Una tecla pulsada (pantalla, teclado del ordenador o MIDI) y, si se sabe, de dónde viene. */
   input(m: number, via?: InputVia): void {
-    if (this.running && this.mode === "learn") return this.inputLearn(m);
-    if (this.running && this.mode === "play") return this.inputPlay(m, via);
+    // en pausa (014) la tecla suena, pero no se juzga
+    const live = this.running && !this._paused;
+    if (live && this.mode === "learn") return this.inputLearn(m);
+    if (live && this.mode === "play") return this.inputPlay(m, via);
     this.host.tone(m, 0.5);
     this.host.flash(m, "down", 180);
   }
@@ -376,15 +553,18 @@ export class Lesson {
     }
   }
 
-  /** Aprender (espera libre): empieza por el primer grupo, o deja sonar antes la otra mano. */
-  private learnFrom(): void {
-    const first = this.groups[0][0].s;
+  /**
+   * Aprender (espera libre): muestra el grupo pendiente o, si antes le toca a la otra mano desde
+   * `from`, la deja sonar primero.
+   */
+  private learnFrom(from = this.start0): void {
+    const first = this.groups[this.gi][0].s;
     const accompanimentFirst =
-      first > this.start0 && this.score.notes.some((n) => this.rt[n.id].auto && this.inRange(n) && n.s < first);
+      first > from && this.score.notes.some((n) => this.rt[n.id].auto && this.inRange(n) && n.s >= from && n.s < first);
     if (accompanimentFirst) {
-      this.playAutos(this.start0, first);
+      this.playAutos(from, first);
       this.host.status("Escucha la otra mano…", "");
-      this.later(() => this.showGroup(), (first - this.start0) * this.spb * 1000);
+      this.later(() => this.showGroup(), (first - from) * this.spb * 1000);
     } else this.showGroup();
   }
 
@@ -405,6 +585,7 @@ export class Lesson {
     this.mistakes = 0;
     this.extra = 0;
     this.gi = 0;
+    this._skipped = false;
     this.resetJudging();
     if (this.mode === "learn") {
       if (this.atTempo) {
@@ -456,6 +637,7 @@ export class Lesson {
    * nota pendiente. El acompañamiento solo suena por detrás de esa nota.
    */
   private loopLearnTempo = (): void => {
+    if (!this.running || this._paused) return;
     const { score } = this;
     const now = this.host.now();
     const pending = this.gi < this.groups.length ? this.groups[this.gi][0].s : Infinity;
@@ -492,6 +674,7 @@ export class Lesson {
 
   /** Bucle de fotogramas de Escuchar y Tocar. */
   private loop_ = (): void => {
+    if (!this.running || this._paused) return;
     const { score, mode } = this;
     let beat: number;
     let cursor: number;

@@ -274,6 +274,12 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .rowh-r { fill: var(--accent); }
 .rowh-l { fill: var(--left); }
 .playhead { stroke: var(--accent); stroke-width: 2; }
+/* 014: la partitura controla la práctica (toque y arrastre); en Tocar en marcha queda fija */
+.staff-wrap.scrubbable { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.staff-wrap.scrubbable:active { cursor: grabbing; }
+.staff-wrap.locked { touch-action: none; overflow-x: hidden; }
+.board.paused .playhead { stroke-dasharray: 6 4; opacity: .75; }
+.stop-btn { font-size: 14px; }
 .staff.pickable { cursor: pointer; }
 .loop-range { fill: var(--warm-soft); stroke: var(--warm); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .n { color: var(--ink); transition: color 0.15s; }
@@ -334,6 +340,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   }
   .lesson.compact .board { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
   .lesson.compact .staff-wrap { height: 100%; min-height: 0; overflow-x: auto; overflow-y: hidden; display: flex; align-items: center; }
+  .lesson.compact .staff-wrap.locked { overflow-x: hidden; }
   .lesson.compact .staff { flex: none; }
   .lesson.compact .statusbar { flex-wrap: nowrap; padding: 2px 12px; min-height: 24px; font-size: 13px; align-items: center; }
   .lesson.compact .statusbar > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

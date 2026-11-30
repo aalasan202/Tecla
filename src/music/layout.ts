@@ -93,11 +93,29 @@ export function layoutScore(input: LayoutInput): Layout {
     return x0 + ((beat - b0) / (b1 - b0)) * (x1 - x0);
   }
 
+  /** Inversa de xAt: los anclajes crecen a la vez en pulso y en x. */
+  function beatAt(x: number): number {
+    const first = anchors[0];
+    const last = anchors[anchors.length - 1];
+    if (x <= first[1]) return first[0] + (x - first[1]) / px;
+    if (x >= last[1]) return last[0] + (x - last[1]) / px;
+    let lo = 0;
+    let hi = anchors.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (anchors[mid][1] <= x) lo = mid;
+      else hi = mid;
+    }
+    const [b0, x0] = anchors[lo];
+    const [b1, x1] = anchors[hi];
+    return b0 + ((x - x0) / (x1 - x0)) * (b1 - b0);
+  }
+
   function measureAt(px: number): number {
     let i = 0;
     for (let k = 0; k < count; k++) if (measures[k].x + 2 <= px) i = k;
     return i;
   }
 
-  return { measures, width, left, px, xAt, measureAt };
+  return { measures, width, left, px, xAt, measureAt, beatAt };
 }

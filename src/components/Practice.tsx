@@ -15,6 +15,7 @@ import { recordAttempt } from "../state/history";
 import { makeAttempt } from "../stats/attempts";
 import type { AttemptSource } from "../stats/types";
 import { ScoreView, type StaffHandle } from "./ScoreView";
+import type { ScoreGestures } from "./scoreTypes";
 import { Keyboard, type KeyboardHandle } from "./Keyboard";
 import { ConnectionStatus, TopBar } from "./TopBar";
 import { Popover } from "./Popover";
@@ -22,14 +23,16 @@ import { IconBack, IconSettings } from "./Icons";
 import { goBack, type Route } from "../router";
 import { useCompactLesson } from "../ui/useCompactLesson";
 
+/** Escuchar y Aprender (014): la partitura controla la práctica. */
+const SCORE_CONTROL_HINT = " Toca la partitura para pausar o arrástrala para ir atrás o adelante.";
 const HINTS: Record<Mode, [string, string]> = {
   listen: [
-    "Escucha la pieza entera y sigue las notas en la partitura.",
-    "Escucha cómo suenan las dos manos juntas. Azul es la mano derecha y verde la izquierda.",
+    "Escucha la pieza entera y sigue las notas en la partitura." + SCORE_CONTROL_HINT,
+    "Escucha cómo suenan las dos manos juntas. Azul es la mano derecha y verde la izquierda." + SCORE_CONTROL_HINT,
   ],
   learn: [
-    "La partitura espera a que toques la nota marcada. Ve a tu ritmo.",
-    "Cuando aparecen dos notas a la vez, pulsa las dos teclas marcadas. Empieza practicando cada mano por separado.",
+    "La partitura espera a que toques la nota marcada. Ve a tu ritmo." + SCORE_CONTROL_HINT,
+    "Cuando aparecen dos notas a la vez, pulsa las dos teclas marcadas. Empieza practicando cada mano por separado." + SCORE_CONTROL_HINT,
   ],
   play: [
     "Toca a tempo. Suenan cuatro clics de cuenta atrás y empieza la canción.",
@@ -37,8 +40,9 @@ const HINTS: Record<Mode, [string, string]> = {
   ],
 };
 const LEARN_AT_TEMPO_HINTS: [string, string] = [
-  "La partitura avanza a tempo y se detiene en la nota hasta que la toques.",
-  "La partitura avanza a tempo y se detiene en la nota hasta que la toques. Si eliges una sola mano, la otra suena y espera contigo.",
+  "La partitura avanza a tempo y se detiene en la nota hasta que la toques." + SCORE_CONTROL_HINT,
+  "La partitura avanza a tempo y se detiene en la nota hasta que la toques. Si eliges una sola mano, la otra suena y espera contigo." +
+    SCORE_CONTROL_HINT,
 ];
 const LOOP_PLAY_HINT = " Entre repeticiones hay un compás de descanso para volver a colocar la mano.";
 const ALL_MODES: [Mode, string][] = [["listen", "Escuchar"], ["learn", "Aprender"], ["play", "Tocar"]];
@@ -128,7 +132,12 @@ export function Practice({
   const [status, setStatus] = useState<[string, string]>(["Pulsa Empezar", ""]);
   // la partitura ya está dibujada: hasta entonces la lección no empieza
   const [ready, setReady] = useState(false);
-  const [running, setRunning] = useState(false);
+  // sin empezar, en marcha o en pausa (014; la pausa solo existe en Escuchar y Aprender)
+  const [phase, setPhase] = useState<"idle" | "running" | "paused">("idle");
+  const running = phase !== "idle";
+  const setRunning = (on: boolean) => setPhase(on ? "running" : "idle");
+  // punto de partida elegido arrastrando sin empezar (014, FR-013), en pulsos
+  const startAt = useRef<number | null>(null);
   const [result, setResult] = useState<(LessonResult & { loop?: boolean }) | null>(null);
   // fragmento en bucle: vive mientras dura la lección (se pierde al salir o cambiar de pieza)
   const [sel, setSel] = useState<FragmentSelection>(initialLoop ? { on: true, a: initialLoop.from, b: initialLoop.to } : emptySelection);
@@ -173,8 +182,8 @@ export function Practice({
       addPractice((performance.now() - startedAt.current) / 1000, cb.current.timeBucket);
       startedAt.current = null;
     }
-    // el bucle es práctica parcial: suma tiempo, pero no cuenta como intento de la pieza
-    if (!l.loop) cb.current.onAttempt?.(l.mode, l.hands, l.progress());
+    // el bucle y Aprender con saltos (014) son práctica parcial: suman tiempo, no cuentan como intento
+    if (!l.loop && !l.skipped) cb.current.onAttempt?.(l.mode, l.hands, l.progress());
   }, []);
 
   // aparte de la lección, para que cambiar el fragmento o «A tempo» no reescriba la última sesión
@@ -185,6 +194,7 @@ export function Practice({
   useEffect(() => {
     setResult(null);
     setRunning(false);
+    startAt.current = null;
     setStatus(["Pulsa Empezar", ""]);
     const l = new Lesson(
       score,
@@ -214,8 +224,8 @@ export function Practice({
           setStatus(["Lección terminada", ""]);
           saveAttempt(l);
           const source = cb.current.record;
-          // el bucle no termina solo: se registra al detenerlo (toggleRun)
-          if (source && r.mode !== "listen" && !l.loop) {
+          // el bucle no termina solo: se registra al detenerlo (toggleRun); Aprender con saltos no cuenta
+          if (source && r.mode !== "listen" && !l.loop && !l.skipped) {
             recordAttempt(makeAttempt({ source, mode: r.mode, hands, twoHands: score.twoHands, tempo: l.tempo, score: r.score ?? 0, stars: r.stars }));
           }
           if (r.mode === "play") cb.current.onPlayResult?.(r, hands, l.tempo);
@@ -272,6 +282,7 @@ export function Practice({
       const summary = l.loopSummary();
       l.reset();
       setRunning(false);
+      startAt.current = null;
       setStatus([l.loop ? "Bucle detenido" : "Pulsa Empezar", ""]);
       if (summary) {
         // bucle detenido: un intento de fragmento con la mejor repetición (research R1)
@@ -300,10 +311,64 @@ export function Practice({
     if (!ready || blockedNow) return;
     setResult(null);
     startedAt.current = performance.now();
-    l.start();
+    l.start(startAt.current ?? undefined);
+    startAt.current = null;
     // un fragmento sin notas de la mano elegida no arranca (el motor ya lo explica en el estado)
     if (!l.running) startedAt.current = null;
     setRunning(l.running);
+  };
+
+  // pausa (014): el tiempo en pausa no cuenta como práctica (FR-017)
+  const pauseNow = (l: Lesson): boolean => {
+    if (!l.pause()) return false;
+    if (startedAt.current !== null) {
+      addPractice((performance.now() - startedAt.current) / 1000, cb.current.timeBucket);
+      startedAt.current = null;
+    }
+    setPhase("paused");
+    return true;
+  };
+  const togglePause = () => {
+    const l = lesson.current;
+    if (!l?.running || mode === "play") return;
+    ensureAudio();
+    if (l.paused) {
+      startedAt.current = performance.now();
+      l.resume();
+      setPhase("running");
+    } else pauseNow(l);
+  };
+
+  // gestos sobre la partitura (014, contrato § 3)
+  const canScrub = mode !== "play" && !blockedNow;
+  const xAt = score.layout.xAt;
+  const bounds = lesson.current?.bounds() ?? [0, 0];
+  const gestures: ScoreGestures = {
+    onTap: (i) => {
+      if (phase === "idle") {
+        if (sel.on) setSel((s) => tapMeasure(s, i));
+      } else togglePause();
+    },
+    scrub: canScrub
+      ? {
+          origin: () => xAt(startAt.current ?? lesson.current?.position() ?? 0),
+          min: xAt(bounds[0]),
+          max: xAt(bounds[1]),
+          onStart: () => {
+            const l = lesson.current;
+            if (l?.running && !l.paused) pauseNow(l);
+          },
+          onEnd: (x) => {
+            const l = lesson.current;
+            if (!l) return;
+            // seek coloca la línea en el destino; en marcha deja la práctica en pausa
+            const b = l.seek(score.layout.beatAt(x));
+            if (b === null) return;
+            if (l.running) setPhase("paused");
+            else startAt.current = b;
+          },
+        }
+      : null,
   };
 
   const pickHint =
@@ -397,7 +462,7 @@ export function Practice({
     )
   );
   const board = (
-    <div className="board">
+    <div className={phase === "paused" ? "board paused" : "board"}>
       <ScoreView
         ref={staff}
         onReady={() => setReady(true)}
@@ -414,7 +479,9 @@ export function Practice({
               : { from: Math.min(sel.a, sel.b), to: Math.max(sel.a, sel.b) }
             : null
         }
-        onMeasure={sel.on ? (i) => setSel((s) => tapMeasure(s, i)) : undefined}
+        gestures={gestures}
+        pickable={sel.on && phase === "idle"}
+        locked={mode === "play" && running}
         fit={compact}
       />
       <div className="statusbar" aria-live="polite">
@@ -424,6 +491,33 @@ export function Practice({
       </div>
     </div>
   );
+  // Escuchar y Aprender: Empezar → Pausa ⇄ Continuar, con Parar al lado; Tocar: Empezar/Parar (014)
+  const runButtons = (small: boolean) => {
+    const disabled = (!running && !ready) || blockedNow;
+    if (mode === "play" || !running) {
+      return (
+        <button className="btn primary" onClick={toggleRun} disabled={disabled}>
+          {running ? "Parar" : "Empezar"}
+        </button>
+      );
+    }
+    return (
+      <>
+        <button className="btn primary" onClick={togglePause} disabled={disabled}>
+          {phase === "paused" ? "Continuar" : "Pausa"}
+        </button>
+        {small ? (
+          <button type="button" className="icon-btn stop-btn" aria-label="Parar" title="Parar" onClick={toggleRun}>
+            ■
+          </button>
+        ) : (
+          <button className="btn" onClick={toggleRun}>
+            Parar
+          </button>
+        )}
+      </>
+    );
+  };
   const resultCard = result && (
     <div className="result">
       {compact && (
@@ -512,9 +606,7 @@ export function Practice({
             ))}
           </div>
           {handsSeg(true)}
-          <button className="btn primary" onClick={toggleRun} disabled={(!running && !ready) || blockedNow}>
-            {running ? "Parar" : "Empezar"}
-          </button>
+          {runButtons(true)}
           {allowLoop && (
             <button type="button" className="loop-toggle" aria-label="Bucle" aria-pressed={sel.on} onClick={() => setSel((s) => toggleLoop(s, !s.on))}>
               ⟲{!loopRange && " Bucle"}
@@ -596,9 +688,7 @@ export function Practice({
       {board}
 
       <div className="controls">
-        <button className="btn primary" onClick={toggleRun} disabled={(!running && !ready) || blockedNow}>
-          {running ? "Parar" : "Empezar"}
-        </button>
+        {runButtons(false)}
         {atTempoField}
         {allowLoop && (
           <div className="loop-ctl">

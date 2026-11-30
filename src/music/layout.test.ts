@@ -85,3 +85,29 @@ describe("layout · armaduras (historia 2)", () => {
     expect(l.xAt(0)).toBeGreaterThan(STAFF_LEFT + 7 * 10);
   });
 });
+
+describe("beatAt (014)", () => {
+  it("es la inversa de xAt en las notas de todas las piezas", () => {
+    for (const song of SONGS) {
+      const score = buildScore(song);
+      for (const n of score.notes) expect(score.layout.beatAt(n.x)).toBeCloseTo(n.s, 6);
+    }
+  });
+
+  it("es la inversa de xAt entre notas", () => {
+    for (const song of SONGS) {
+      const { layout, notes, total } = buildScore(song);
+      for (const n of notes) {
+        const b = Math.min(n.s + 0.37, total);
+        expect(layout.beatAt(layout.xAt(b))).toBeCloseTo(b, 6);
+      }
+    }
+  });
+
+  it("fuera de la pieza extrapola con px y sigue siendo creciente", () => {
+    const l = layoutScore({ bar: 4, total: 8, onsets: quarters(8), keys: [{ at: 0, key: 0 }] });
+    expect(l.beatAt(l.xAt(0) - 100)).toBeCloseTo(-100 / l.px);
+    expect(l.beatAt(l.xAt(7) + 50)).toBeCloseTo(7 + 50 / l.px);
+    expect(l.beatAt(l.xAt(0) - 10)).toBeLessThan(l.beatAt(l.xAt(0)));
+  });
+});

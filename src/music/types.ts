@@ -131,6 +131,8 @@ export interface Layout {
   xAt(beat: number): number;
   /** Compás (base 0) bajo una x, recortado a la pieza. */
   measureAt(x: number): number;
+  /** Pulso bajo la x de la partitura: inversa de `xAt` (misma interpolación por anclajes). */
+  beatAt(x: number): number;
 }
 
 export interface Score {

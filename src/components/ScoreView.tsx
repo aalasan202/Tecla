@@ -1,3 +1,4 @@
+import type { PointerEvent as RPointerEvent } from "react";
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Score, ScoreNote } from "../music/types";
 import type { NoteMark } from "../engine/lesson";
@@ -7,6 +8,7 @@ import { noteLabel } from "../music/spelling";
 import { clipPedals, pedalMarks } from "../music/pedal";
 import { fitScale } from "../ui/layout";
 import type { StaffHandle, StaffProps } from "./scoreTypes";
+import { isDrag, scrubX } from "../engine/scrub";
 
 export type { StaffHandle, StaffProps } from "./scoreTypes";
 
@@ -94,7 +96,7 @@ function geometryOf(score: Score): Geometry {
  * `score.layout`, así que no cambian al dibujar más tramos.
  */
 export const ScoreView = forwardRef<StaffHandle, StaffProps>(function ScoreView(
-  { score, marks, autoIds, showNames, showFingers, notation = "latin", loop = null, onMeasure, fit = false, onReady },
+  { score, marks, autoIds, showNames, showFingers, notation = "latin", loop = null, gestures = null, pickable = false, locked = false, fit = false, onReady },
   ref,
 ) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -151,25 +153,73 @@ export const ScoreView = forwardRef<StaffHandle, StaffProps>(function ScoreView(
     return any;
   }, [drawChunk, layout]);
 
-  useImperativeHandle(ref, () => ({
-    setPlayhead(x) {
-      const l = head.current;
-      if (!l) return;
-      if (x === null) l.setAttribute("opacity", "0");
-      else {
-        l.setAttribute("opacity", "1");
-        l.setAttribute("x1", String(x));
-        l.setAttribute("x2", String(x));
-      }
-    },
-    scrollTo(x, smooth) {
-      const w = wrap.current;
-      if (!w) return;
-      const left = Math.max(0, x * scaleRef.current - w.clientWidth * 0.3);
-      if (smooth) w.scrollTo({ left, behavior: "smooth" });
-      else w.scrollLeft = left;
-    },
-  }));
+  const setPlayhead = useCallback((x: number | null) => {
+    const l = head.current;
+    if (!l) return;
+    if (x === null) l.setAttribute("opacity", "0");
+    else {
+      l.setAttribute("opacity", "1");
+      l.setAttribute("x1", String(x));
+      l.setAttribute("x2", String(x));
+    }
+  }, []);
+  /** Deja la x al 30 % del ancho visible (donde va la línea durante la práctica). */
+  const scrollTo = useCallback((x: number, smooth: boolean) => {
+    const w = wrap.current;
+    if (!w) return;
+    const left = Math.max(0, x * scaleRef.current - w.clientWidth * 0.3);
+    if (smooth) w.scrollTo({ left, behavior: "smooth" });
+    else w.scrollLeft = left;
+  }, []);
+  useImperativeHandle(ref, () => ({ setPlayhead, scrollTo }), [setPlayhead, scrollTo]);
+
+  // gestos (014): toque o arrastre, con el puntero capturado desde que se apoya
+  const gest = useRef(gestures);
+  gest.current = locked ? null : gestures;
+  const drag = useRef<{ id: number; x: number; y: number; scrub: { x0: number; last: number } | null } | null>(null);
+  const onPointerDown = (e: RPointerEvent<HTMLDivElement>) => {
+    if (!gest.current || drag.current) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    // la barra de desplazamiento del contenedor no es la partitura
+    if (!(e.target instanceof Element) || !e.target.closest("svg")) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, scrub: null };
+  };
+  const onPointerMove = (e: RPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const g = gest.current;
+    if (!d || d.id !== e.pointerId || !g) return;
+    const dx = e.clientX - d.x;
+    if (!d.scrub) {
+      if (!g.scrub || !isDrag(dx, e.clientY - d.y)) return;
+      const x0 = g.scrub.origin();
+      d.scrub = { x0, last: x0 };
+      g.scrub.onStart();
+    }
+    const s = g.scrub;
+    if (!s) return;
+    const x = scrubX(d.scrub.x0, dx, scaleRef.current, s.min, s.max);
+    d.scrub.last = x;
+    scrollTo(x, false);
+    setPlayhead(x);
+  };
+  const onPointerEnd = (e: RPointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    const g = gest.current;
+    if (!g) return;
+    if (d.scrub) {
+      g.scrub?.onEnd(d.scrub.last);
+      return;
+    }
+    if (cancelled) return;
+    const svg = e.currentTarget.querySelector("svg.staff");
+    if (!svg) return;
+    // el rectángulo del <svg> ya se mueve con el scroll del contenedor
+    const x = e.clientX - svg.getBoundingClientRect().left;
+    g.onTap(layout.measureAt(x / scaleRef.current));
+  };
 
   useEffect(() => {
     let alive = true;
@@ -291,19 +341,19 @@ export const ScoreView = forwardRef<StaffHandle, StaffProps>(function ScoreView(
   );
 
   return (
-    <div className="staff-wrap" ref={wrap} onScroll={() => drawVisible() && setDrawn((d) => d + 1)}>
+    <div
+      className={["staff-wrap", locked ? "locked" : gestures?.scrub ? "scrubbable" : ""].join(" ").trim()}
+      ref={wrap}
+      onScroll={() => drawVisible() && setDrawn((d) => d + 1)}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={(e) => onPointerEnd(e, false)}
+      onPointerCancel={(e) => onPointerEnd(e, true)}
+    >
       {!drawn && <div className="score-loading">{error ? "No se pudo dibujar la partitura" : "Cargando partitura…"}</div>}
       <svg
-        className={onMeasure ? "staff score pickable" : "staff score"}
+        className={pickable && !locked ? "staff score pickable" : "staff score"}
         style={drawn ? undefined : { position: "absolute", visibility: "hidden" }}
-        onClick={
-          onMeasure &&
-          ((e) => {
-            // el rectángulo del <svg> ya se mueve con el scroll del contenedor
-            const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
-            onMeasure(layout.measureAt(x / scale));
-          })
-        }
         width={width * scale}
         height={view.h * scale}
         viewBox={`0 ${view.y} ${width} ${view.h}`}
