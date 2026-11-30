@@ -1,4 +1,4 @@
-import type { CourseItem, CourseProgress, CourseState, ItemState, Level, LevelN, LevelState, Path } from "./types";
+import type { CourseItem, CourseProgress, CourseState, ItemState, Level, LevelN, LevelState, Path, RecommendExtras } from "./types";
 import { scaleId, scaleMastered, tempoStep } from "./scales";
 import { recommend } from "./recommend";
 
@@ -25,6 +25,8 @@ export function courseState(
   midiOk: boolean,
   /** Solo para desarrollo: abre todos los niveles sin tocar el progreso guardado. */
   unlockAll = false,
+  /** Lectura y piezas largas, para la recomendación (013). */
+  extras: RecommendExtras = {},
 ): CourseState {
   const lessonsPassed = (lv: Level) => lv.lessons.every((i) => i.type !== "lesson" || (cp.best[i.id] ?? 0) >= PASS_STARS);
 
@@ -63,6 +65,9 @@ export function courseState(
         const stars = songBest[item.songId];
         return { status: !isOpen ? "locked" : (stars ?? 0) >= PASS_STARS ? "done" : "available", ...(stars !== undefined ? { stars } : {}) };
       }
+      case "reading":
+        // nunca «hecha»: se practica siempre (013)
+        return { status: isOpen ? "available" : "locked" };
     }
   };
 
@@ -70,8 +75,8 @@ export function courseState(
   for (const lv of levels) {
     const progress = {} as LevelState["progress"];
     for (const path of PATHS) {
-      // sin MIDI, los ejercicios que lo exigen no cuentan (FR-006, FR-019)
-      const list = itemsOf(lv, path).filter((it) => midiOk || it.type !== "independence");
+      // sin MIDI, los ejercicios que lo exigen no cuentan (FR-006, FR-019); la lectura nunca (013, FR-008)
+      const list = itemsOf(lv, path).filter((it) => (midiOk || it.type !== "independence") && it.type !== "reading");
       for (const it of itemsOf(lv, path)) items[it.id] = stateOf(it, open[lv.n]);
       progress[path] = { done: list.filter((it) => items[it.id].status === "done").length, total: list.length };
     }
@@ -80,7 +85,7 @@ export function courseState(
 
   const current = [...levels].reverse().find((lv) => open[lv.n])?.n ?? 1;
   const base = { levels: levelStates, items, current };
-  return { ...base, recommended: recommend(levels, base, cp.recent ?? [], midiOk) };
+  return { ...base, recommended: recommend(levels, base, cp.recent ?? [], midiOk, extras) };
 }
 
 export function findItem(levels: Level[], itemId: string): { level: Level; path: Path; item: CourseItem; index: number } | null {

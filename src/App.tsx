@@ -37,7 +37,7 @@ export default function App() {
       screen = <Songs />;
       break;
     case "lesson":
-      screen = <LessonScreen songId={route.songId} />;
+      screen = <LessonScreen key={route.songId} songId={route.songId} part={route.part} full={route.full} />;
       break;
     case "piano":
       screen = <FreePiano />;
@@ -55,7 +55,7 @@ export default function App() {
       screen = <CourseMap level={route.level} path={route.path} />;
       break;
     case "courseItem":
-      screen = <CourseItemScreen key={route.itemId} itemId={route.itemId} />;
+      screen = <CourseItemScreen key={route.itemId + (route.review ? "/repaso" : "")} itemId={route.itemId} review={route.review} part={route.part} full={route.full} />;
       break;
     case "courseTest":
       screen = <CourseTestScreen key={route.level} level={route.level} />;

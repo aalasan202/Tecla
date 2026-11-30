@@ -2,7 +2,7 @@ import type { HandChoice } from "../engine/lesson";
 
 /** Estadísticas, historial y rachas (011): tipos compartidos. Ver specs/011…/data-model.md. */
 
-/** `song:<songId>`, `course:<itemId>` o `course:test:<unitId>`. */
+/** `song:<songId>`, `course:<itemId>`, `course:test:<unitId>` o `course:reading:<n>` (rondas de lectura, 013). */
 export type PieceKey = `song:${string}` | `course:${string}`;
 export type Origin = "song" | "course";
 
@@ -35,6 +35,14 @@ export interface Attempt extends AttemptSource {
   frag?: Fragment;
   /** Tocar, pieza completa y, si es a dos manos, con las dos (FR-007). */
   counts: boolean;
+  /** Solo rondas de lectura (013). */
+  reading?: ReadingInfo;
+}
+
+export interface ReadingInfo {
+  kind: "round" | "review";
+  hits: number;
+  avgMs: number;
 }
 
 export interface ScorePoint {

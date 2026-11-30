@@ -48,3 +48,27 @@ describe("rutas del Curso por niveles (012)", () => {
     expect(parseRoute("#curso/prueba/1")).toEqual({ name: "course" });
   });
 });
+
+describe("rutas de la lectura rápida (013)", () => {
+  it("#curso/lectura-2/repaso abre la lectura en modo repaso y vuelve", () => {
+    expect(parseRoute("#curso/lectura-2/repaso")).toEqual({ name: "courseItem", itemId: "lectura-2", review: true });
+    expect(hrefFor({ name: "courseItem", itemId: "lectura-2", review: true })).toBe("#curso/lectura-2/repaso");
+  });
+  it("#curso/lectura-2 sigue siendo el elemento, sin repaso", () => {
+    expect(parseRoute("#curso/lectura-2")).toEqual({ name: "courseItem", itemId: "lectura-2" });
+  });
+});
+
+describe("rutas de las piezas largas (013)", () => {
+  it("parte y pieza completa van y vuelven", () => {
+    expect(parseRoute("#leccion/oda2/parte/2")).toEqual({ name: "lesson", songId: "oda2", part: 2 });
+    expect(hrefFor({ name: "lesson", songId: "oda2", part: 2 })).toBe("#leccion/oda2/parte/2");
+    expect(parseRoute("#leccion/oda2/completa")).toEqual({ name: "lesson", songId: "oda2", full: true });
+    expect(hrefFor({ name: "lesson", songId: "oda2", full: true })).toBe("#leccion/oda2/completa");
+  });
+  it("#leccion/<id> sigue igual y una parte no válida lleva a la pieza", () => {
+    expect(parseRoute("#leccion/oda2")).toEqual({ name: "lesson", songId: "oda2" });
+    expect(parseRoute("#leccion/oda2/parte/0")).toEqual({ name: "lesson", songId: "oda2" });
+    expect(parseRoute("#leccion/oda2/parte/x")).toEqual({ name: "lesson", songId: "oda2" });
+  });
+});

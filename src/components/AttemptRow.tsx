@@ -21,12 +21,17 @@ export function formatWhen(at: number): string {
 
 /** Una fila del historial (FR-002). `showTitle` en la lista general; en la ficha ya se sabe la pieza. */
 export function AttemptRow({ a, showTitle = true }: { a: Attempt; showTitle?: boolean }) {
-  const details = [
-    a.mode === "play" ? "Tocar" : "Aprender",
-    a.twoHands ? HANDS[a.hands] : null,
-    a.tempo ? `${a.tempo} ppm` : null,
-    a.frag ? `Compases ${a.frag.from}–${a.frag.to} · ${a.frag.reps} ${a.frag.reps === 1 ? "repetición" : "repeticiones"}` : null,
-  ].filter(Boolean);
+  // rondas de lectura (013): aciertos y tiempo por nota en lugar de paso y tempo
+  const shown = (
+    a.reading
+      ? [`${a.reading.hits} de 20 aciertos`, `${(a.reading.avgMs / 1000).toFixed(1).replace(".", ",")} s por nota`]
+      : [
+          a.mode === "play" ? "Tocar" : "Aprender",
+          a.twoHands ? HANDS[a.hands] : null,
+          a.tempo ? `${a.tempo} ppm` : null,
+          a.frag ? `Compases ${a.frag.from}–${a.frag.to} · ${a.frag.reps} ${a.frag.reps === 1 ? "repetición" : "repeticiones"}` : null,
+        ]
+  ).filter(Boolean);
   return (
     <li className="attempt">
       <div className="attempt-main">
@@ -38,7 +43,7 @@ export function AttemptRow({ a, showTitle = true }: { a: Attempt; showTitle?: bo
         <span className="muted">
           {showTitle && <span className={`origin ${a.src}`}>{a.src === "song" ? "Canciones" : "Curso"}</span>}
           {showTitle && a.unit ? ` ${a.unit} · ` : " "}
-          {details.join(" · ")}
+          {shown.join(" · ")}
         </span>
       </div>
       <span className="attempt-when muted">{formatWhen(a.at)}</span>

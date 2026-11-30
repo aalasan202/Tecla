@@ -20,6 +20,8 @@ export function itemTitle(item: CourseItem): string {
       return item.song.title;
     case "song":
       return findSong(item.songId)?.title ?? item.songId;
+    case "reading":
+      return "Lectura rápida";
   }
 }
 
@@ -36,6 +38,8 @@ export function itemKind(item: CourseItem): string {
       return "Dos manos";
     case "song":
       return item.recommended ? "Recomendada" : "Canción";
+    case "reading":
+      return "Lectura";
   }
 }
 
@@ -61,7 +65,9 @@ export const levelLabel = (level: Pick<Level, "n" | "title">): string => `Nivel 
 export function recommendationRoute(r: Recommendation): Route {
   const test = /^test:(\d)$/.exec(r.itemId);
   if (test) return { name: "courseTest", level: Number(test[1]) as 2 | 3 | 4 };
-  return { name: "courseItem", itemId: r.itemId };
+  if (r.review) return { name: "courseItem", itemId: r.itemId, review: true };
+  // pieza larga: directamente a su parte pendiente (013, FR-020)
+  return r.part ? { name: "courseItem", itemId: r.itemId, part: r.part } : { name: "courseItem", itemId: r.itemId };
 }
 
 /** Qué hacer para abrir un nivel bloqueado. */

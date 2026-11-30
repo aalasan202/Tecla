@@ -1,5 +1,6 @@
 import { createStore } from "./store";
 import { forgetSong } from "./progress";
+import { forgetParts } from "./parts";
 import * as originals from "../import/originals";
 import { rawFromBytes } from "../import/check";
 import { convertFull } from "../music/import/full";
@@ -146,6 +147,8 @@ export async function removeImported(id: string, deps: Pick<OriginalsDeps, "dele
   imported.set((d) => ({ songs: d.songs.filter((s) => s.def.id !== base) }));
   forgetSong(base);
   forgetSong(base + FULL_SUFFIX);
+  forgetParts(base);
+  forgetParts(base + FULL_SUFFIX);
   await deps.deleteOriginal(base).catch(() => {});
 }
 

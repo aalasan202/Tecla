@@ -56,6 +56,119 @@ const FA = broken(53, 57, 60);
 const SOL7_A = broken(47, 53, 55);
 const SOL7_B = broken(50, 53, 55);
 
+
+// --- Piezas largas (013): se aprenden por partes ---
+
+/** Cada altura como figura de `d` pulsos. */
+const run = (d: number, ...ms: number[]): Track => ms.map((m) => [m, d]);
+const repeatTrack = (t: Track, times: number): Track => Array.from({ length: times }, () => t).flat();
+
+/** Himno a la alegría: el tema completo de 16 compases (A A B A). */
+const ODA_A: Track = [[64, 1], [64, 1], [65, 1], [67, 1], [67, 1], [65, 1], [64, 1], [62, 1], [60, 1], [60, 1], [62, 1], [64, 1]];
+const ODA_THEME: Track = [
+  ...ODA_A, [64, 1.5], [62, 0.5], [62, 2],
+  ...ODA_A, [62, 1.5], [60, 0.5], [60, 2],
+  [62, 1], [62, 1], [64, 1], [60, 1], [62, 1], [64, 0.5], [65, 0.5], [64, 1], [60, 1],
+  [62, 1], [64, 0.5], [65, 0.5], [64, 1], [62, 1], [60, 1], [62, 1], [55, 2],
+  ...ODA_A, [62, 1.5], [60, 0.5], [60, 2],
+];
+/** Armonía del tema, compás a compás: Do, Sol, o Sol–Do en el mismo compás. */
+const ODA_HARMONY = ["C", "G", "C", "G", "C", "G", "C", "GC", "G", "GC", "G", "G", "C", "G", "C", "GC"] as const;
+type OdaChord = (typeof ODA_HARMONY)[number];
+/**
+ * Tres maneras de acompañar, de más quieta a más movida: redondas, redondas con dos notas y
+ * blancas. La izquierda sigue sencilla (nivel 3: menos del 40 % de notas a la vez, 006 R5).
+ */
+const ODA_LEFT: Record<OdaChord, Track>[] = [
+  { C: [[48, 4]], G: [[43, 4]], GC: [[43, 2], [48, 2]] },
+  { C: [[[48, 55], 4]], G: [[[43, 50], 4]], GC: [[[43, 50], 2], [[48, 55], 2]] },
+  { C: run(2, 48, 55), G: run(2, 43, 50), GC: run(2, 43, 48) },
+];
+
+/** Canción de la despedida: una estrofa de 16 compases (sin la anacrusa) y su bajo. */
+const DESP_BODY: Track = [
+  [60, 1.5], [60, 0.5], [60, 1], [64, 1], [62, 1.5], [60, 0.5], [62, 1], [64, 1], [60, 1.5], [60, 0.5], [64, 1], [67, 1], [69, 3], [69, 1],
+  [67, 1.5], [64, 0.5], [64, 1], [60, 1], ...DESP_BE, ...DESP_END, [60, 3], [69, 1],
+  [67, 1.5], [64, 0.5], [64, 1], [60, 1], [62, 1.5], [60, 0.5], [62, 1], [69, 1], [67, 1.5], [64, 0.5], [64, 1], [67, 1], [69, 3], [72, 1],
+  [67, 1.5], [64, 0.5], [64, 1], [60, 1], ...DESP_BE, ...DESP_END, [60, 3],
+];
+const DESP_HARMONY = ["C", "G", "C", "F", "C", "G", "FG", "C", "C", "GF", "C", "F", "C", "G", "FG", "End"] as const;
+type DespChord = (typeof DESP_HARMONY)[number];
+/** Primera estrofa con una nota en la izquierda; la segunda, con dos (fundamental y quinta). */
+const DESP_LEFT: Record<DespChord, Track>[] = [
+  { C: [[48, 4]], G: [[43, 4]], F: [[41, 4]], FG: run(2, 41, 43), GF: run(2, 43, 41), End: [[48, 3], [0, 1]] },
+  {
+    C: [[[48, 55], 4]],
+    G: [[[43, 50], 4]],
+    F: [[[41, 48], 4]],
+    FG: [[[41, 48], 2], [[43, 50], 2]],
+    GF: [[[43, 50], 2], [[41, 48], 2]],
+    End: [[[48, 55], 3], [0, 1]],
+  },
+];
+/** Un tramo de pedal por bajo de la izquierda; el último de cada estrofa llega hasta la siguiente. */
+const DESP_PEDAL: [number, number][] = [0, 1].flatMap((v) =>
+  DESP_HARMONY.flatMap((c, i): [number, number][] => {
+    const at = 4 + v * 64 + i * 4;
+    return c.length === 2 ? [[at, at + 2], [at + 2, at + 4]] : [[at, at + 4]];
+  }),
+);
+
+/** Estrellita: tema de 12 compases y su armonía (Do, Fa–Do, Sol–Do, Do–Sol). */
+const ESTR_THEME: Track = [
+  ...run(1, 60, 60, 67, 67), ...run(1, 69, 69), [67, 2], ...run(1, 65, 65, 64, 64), ...run(1, 62, 62), [60, 2],
+  ...run(1, 67, 67, 65, 65), ...run(1, 64, 64), [62, 2], ...run(1, 67, 67, 65, 65), ...run(1, 64, 64), [62, 2],
+  ...run(1, 60, 60, 67, 67), ...run(1, 69, 69), [67, 2], ...run(1, 65, 65, 64, 64), ...run(1, 62, 62), [60, 2],
+];
+const ESTR_HARMONY = ["C", "FC", "FC", "GC", "CG", "CG", "CG", "CG", "C", "FC", "FC", "GC"] as const;
+type EstrChord = (typeof ESTR_HARMONY)[number];
+const half = (a: Track, b: Track): Track => [...a, ...b];
+const ESTR_LEFT: Record<EstrChord, Track>[] = [
+  // tema: notas largas
+  { C: [[48, 4]], FC: run(2, 53, 48), GC: run(2, 55, 48), CG: run(2, 48, 55) },
+  // primera variación: acordes partidos en negras
+  { C: run(1, 48, 52, 55, 52), FC: half(run(1, 53, 57), run(1, 48, 52)), GC: half(run(1, 55, 59), run(1, 48, 52)), CG: half(run(1, 48, 52), run(1, 55, 59)) },
+  // segunda variación: dos notas a la vez
+  {
+    C: [[[48, 55], 4]],
+    FC: [[[53, 60], 2], [[48, 55], 2]],
+    GC: [[[55, 62], 2], [[48, 55], 2]],
+    CG: [[[48, 55], 2], [[55, 62], 2]],
+  },
+];
+
+/** Canon de Pachelbel: el bajo de 8 notas (4 compases) y cuatro líneas de la melodía. */
+const CANON_BASS = [50, 45, 47, 42, 43, 38, 43, 45];
+const CANON_LINES: Track[] = [
+  run(2, 78, 76, 74, 73, 71, 69, 71, 73),
+  run(2, 74, 73, 71, 69, 67, 66, 67, 64),
+  run(1, 74, 78, 81, 79, 78, 74, 78, 76, 74, 71, 74, 81, 79, 83, 81, 79),
+  run(0.5, 74, 73, 74, 62, 61, 69, 64, 66, 62, 74, 73, 71, 73, 78, 81, 83, 79, 78, 76, 79, 78, 76, 74, 73, 71, 69, 67, 66, 64, 67, 66, 64),
+];
+
+/** Greensleeves: estrofa y estribillo (8 compases cada uno, en 6/8 con la negra como pulso). */
+const GREEN_A1: Track = [[72, 1], [74, 0.5], [76, 0.75], [77, 0.25], [76, 0.5], [74, 1], [71, 0.5], [67, 0.75], [69, 0.25], [71, 0.5]];
+const GREEN_END: Track = [[72, 0.75], [71, 0.25], [69, 0.5], [68, 0.75], [66, 0.25], [68, 0.5]];
+const GREEN_VERSE: Track = [
+  ...GREEN_A1, [72, 1], [69, 0.5], [69, 0.75], [68, 0.25], [69, 0.5], [71, 1], [68, 0.5], [64, 1], [69, 0.5],
+  ...GREEN_A1, ...GREEN_END, [69, 3],
+];
+const GREEN_B1: Track = [[79, 1.5], [79, 0.75], [78, 0.25], [76, 0.5], [74, 1], [71, 0.5], [67, 0.75], [69, 0.25], [71, 0.5]];
+const GREEN_CHORUS: Track = [...GREEN_B1, [72, 1], [69, 0.5], [69, 0.75], [68, 0.25], [69, 0.5], [71, 1], [68, 0.5], [64, 1.5], ...GREEN_B1, ...GREEN_END];
+/** Bajo por compás: La m, Sol, Mi, Do o La m–Mi. */
+const GREEN_VERSE_H = ["Am", "G", "Am", "E", "Am", "G", "AmE", "Am"] as const;
+const GREEN_CHORUS_H = ["C", "G", "Am", "E", "C", "G", "AmE", "Am"] as const;
+type GreenChord = (typeof GREEN_VERSE_H)[number] | (typeof GREEN_CHORUS_H)[number];
+/** Pedal: un tramo por compás (desde el compás 2) y dos en los compases de La m–Mi. */
+const GREEN_PEDAL = [...GREEN_VERSE_H, ...GREEN_CHORUS_H, ...GREEN_VERSE_H, ...GREEN_CHORUS_H].flatMap((c, i): [number, number][] => {
+  const at = 3 + i * 3;
+  return c === "AmE" ? [[at, at + 1.5], [at + 1.5, at + 3]] : [[at, at + 3]];
+});
+const GREEN_LEFT: Record<GreenChord, Track>[] = [
+  { Am: [[45, 3]], G: [[43, 3]], E: [[40, 3]], C: [[48, 3]], AmE: run(1.5, 45, 40) },
+  { Am: run(1.5, 45, 52), G: run(1.5, 43, 50), E: run(1.5, 40, 47), C: run(1.5, 48, 55), AmE: run(1.5, 45, 40) },
+];
+
 // --- Nivel 4: Para Elisa ---
 
 const E_TURN: Track = [[76, 0.5], [75, 0.5], [76, 0.5], [71, 0.5], [74, 0.5], [72, 0.5]];
@@ -205,5 +318,56 @@ export const MORE: SongDef[] = [
       ...SOL7_A, ...SOL7_B, ...DO, ...DO, ...DO, ...broken(47, 50, 55), ...DO, [48, 3]],
     // un tramo por compás; los dos últimos compases (nota ligada) en un solo tramo
     pedal: [...every(3, 0, 66), ...chain(66, 72)],
+  },
+
+  // ---------------- Piezas largas (013): se aprenden por partes ----------------
+  {
+    id: "oda-completa", title: "Himno a la alegría completo", level: "Nivel 3 · Beethoven · Pieza larga · Pedal", tempo: 84,
+    origin: "Ludwig van Beethoven (1770–1827), Sinfonía n.º 9, 1824; tema completo y arreglo del proyecto",
+    // el tema tres veces; la izquierda pasa de notas largas a blancas y a negras
+    r: repeatTrack(ODA_THEME, 3),
+    l: ODA_LEFT.flatMap((style) => ODA_HARMONY.flatMap((c) => style[c])),
+    // cambio en cada mitad de compás: la armonía nunca cambia más a menudo
+    pedal: every(2, 0, 192),
+    parts: [[1, 16], [17, 32], [33, 48]],
+  },
+  {
+    // Auld Lang Syne, las dos estrofas; la anacrusa se completa con silencio
+    id: "despedida-completa", title: "Canción de la despedida completa", level: "Nivel 3 · Popular escocesa · Pieza larga · Pedal", tempo: 80,
+    origin: "Popular escocesa («Auld Lang Syne», letra de R. Burns, 1788); arreglo del proyecto",
+    r: [[0, 3], [55, 1], ...DESP_BODY, [55, 1], ...DESP_BODY, [0, 1]],
+    l: [[0, 4], ...DESP_LEFT.flatMap((style) => DESP_HARMONY.flatMap((c) => style[c]))],
+    pedal: DESP_PEDAL,
+    parts: [[1, 17], [18, 33]],
+  },
+  {
+    id: "estrellita-variaciones", title: "Estrellita con variaciones", level: "Nivel 4 · Popular francesa · Variaciones · Pedal", tempo: 88,
+    origin: "Popular francesa, s. XVIII («Ah! vous dirai-je, maman»); variaciones y arreglo del proyecto",
+    // tema, primera variación (izquierda en negras) y segunda (melodía una octava arriba y dos notas en la izquierda)
+    r: [...ESTR_THEME, ...ESTR_THEME, ...shift(ESTR_THEME, 12)],
+    l: ESTR_LEFT.flatMap((style) => ESTR_HARMONY.flatMap((c) => style[c])),
+    pedal: every(2, 0, 144),
+    parts: [[1, 12], [13, 24], [25, 36]],
+  },
+  {
+    id: "canon-completo", title: "Canon de Pachelbel completo", level: "Nivel 4 · Pachelbel · Pieza larga · Pedal", tempo: 66, key: 2,
+    origin: "Johann Pachelbel (1653–1706), Canon en Re; arreglo del proyecto",
+    // dos vueltas a las cuatro líneas; en la segunda, la izquierda toca fundamental y quinta en negras
+    r: [...repeatTrack(CANON_LINES.flat(), 2), [74, 4]],
+    l: [...repeatTrack(run(2, ...CANON_BASS), 4), ...repeatTrack(CANON_BASS.flatMap((m) => run(1, m, m + 7)), 4), [38, 4]],
+    // cambio con cada nota del bajo
+    pedal: [...every(2, 0, 128), ...chain(128, 132)],
+    parts: [[1, 16], [17, 33]],
+  },
+  {
+    // la anacrusa se completa con silencio; tempo en negras con puntillo
+    id: "greensleeves-completa", title: "Greensleeves completa", level: "Nivel 4 · Popular inglesa · 6/8 · Pieza larga · Pedal", tempo: 50, time: "6/8",
+    origin: "Popular inglesa, s. XVI; arreglo del proyecto",
+    // estrofa y estribillo dos veces; la segunda, con la izquierda en negras con puntillo
+    r: [[0, 2.5], [69, 0.5], ...GREEN_VERSE, ...GREEN_CHORUS, [69, 2.5], [69, 0.5], ...GREEN_VERSE, ...GREEN_CHORUS, [69, 3]],
+    l: [[0, 3], ...GREEN_LEFT.flatMap((style) => [...GREEN_VERSE_H, ...GREEN_CHORUS_H].flatMap((c) => style[c]))],
+    // un tramo por compás desde que entra la izquierda; en La m–Mi, uno por bajo
+    pedal: GREEN_PEDAL,
+    parts: [[1, 17], [18, 33]],
   },
 ];

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { SONGS } from "../music/songs";
-import { dayKey, formatDuration, progress, streak } from "../state/progress";
+import { dayKey, formatDuration, progress, streak, type ProgressData } from "../state/progress";
 import { repertoireStars, useLibrary } from "../state/library";
 import { settings } from "../state/settings";
 import { useHistory } from "../state/history";
@@ -13,6 +13,8 @@ import { useCourse } from "../state/useCourse";
 import { courseStars } from "../course/state";
 import { bestStreak, goalMet } from "../stats/streaks";
 import { periodStats } from "../stats/period";
+import { CATEGORIES, CATEGORY_LABEL, categoryOf, type Category } from "../stats/category";
+import { findItem } from "../course/state";
 import type { HistoryData, Period } from "../stats/types";
 
 const TABS: [ProgressTab | undefined, string][] = [
@@ -101,7 +103,7 @@ function SummaryTab() {
         <p className="muted">Cualquier día con práctica cuenta para la racha.</p>
       </section>
 
-      <PeriodPanel period={period} onPeriod={choose} days={p.days} h={h} />
+      <PeriodPanel period={period} onPeriod={choose} days={p.days} daysBy={p.daysBy} h={h} />
     </>
   );
 }
@@ -119,8 +121,27 @@ export function GoalCard({ seconds, goal }: { seconds: number; goal: number }) {
   );
 }
 
-function PeriodPanel({ period, onPeriod, days, h }: { period: Period; onPeriod(p: Period): void; days: Record<string, number>; h: HistoryData }) {
-  const s = useMemo(() => periodStats(period, days, h), [period, days, h]);
+/** Camino de cada intento, con los elementos del Curso de verdad (013). */
+function useCategoryOf(): (key: string) => Category {
+  const { levels } = useCourse();
+  return useMemo(() => (key: string) => categoryOf(key, (id) => findItem(levels, id)?.item.type ?? null), [levels]);
+}
+
+function PeriodPanel({
+  period,
+  onPeriod,
+  days,
+  daysBy,
+  h,
+}: {
+  period: Period;
+  onPeriod(p: Period): void;
+  days: Record<string, number>;
+  daysBy: ProgressData["daysBy"];
+  h: HistoryData;
+}) {
+  const catOf = useCategoryOf();
+  const s = useMemo(() => periodStats(period, days, h, new Date(), { daysBy, categoryOf: catOf }), [period, days, daysBy, h, catOf]);
   const both = (song: string, course: string) => `${song} · ${course}`;
   const avg = (v: number | null) => (v === null ? "—" : pct(v));
   return (
@@ -157,6 +178,7 @@ function PeriodPanel({ period, onPeriod, days, h }: { period: Period; onPeriod(p
               <span className="stat-label">Nota media en Tocar · Canciones · Curso</span>
             </div>
           </div>
+          <ByCategory s={s} />
           <TimeBars series={s.series} />
           <p className="muted">
             {s.unit === "day" ? "Tiempo por día." : s.unit === "week" ? "Tiempo por semana." : "Tiempo por mes."} Cuenta el tiempo con una lección o ejercicio en marcha
@@ -206,15 +228,69 @@ function PeriodPanel({ period, onPeriod, days, h }: { period: Period; onPeriod(p
   );
 }
 
+/** Tiempo, intentos y nota media de cada camino (013, FR-023). */
+function ByCategory({ s }: { s: ReturnType<typeof periodStats> }) {
+  const share = (sec: number) => (s.seconds > 0 ? ` · ${Math.round((sec / s.seconds) * 100)} %` : "");
+  return (
+    <div className="by-path">
+      <h3>Por camino</h3>
+      <ul>
+        {CATEGORIES.map((c) => {
+          const v = s.byCategory[c];
+          const none = v.seconds === 0 && v.attempts === 0;
+          return (
+            <li key={c} className={none ? "none" : ""}>
+              <strong>{CATEGORY_LABEL[c]}</strong>
+              {none ? (
+                <span className="muted">Sin práctica en este periodo</span>
+              ) : (
+                <span className="muted">
+                  {formatDuration(v.seconds)}
+                  {share(v.seconds)} · {v.attempts} {v.attempts === 1 ? "intento" : "intentos"}
+                  {v.avgPlay !== null && ` · media ${pct(v.avgPlay)}`}
+                </span>
+              )}
+            </li>
+          );
+        })}
+        {s.freeSeconds > 0 && (
+          <li>
+            <strong>Piano libre</strong>
+            <span className="muted">
+              {formatDuration(s.freeSeconds)}
+              {share(s.freeSeconds)}
+            </span>
+          </li>
+        )}
+        {s.unclassifiedSeconds > 0 && (
+          <li>
+            <strong>Sin clasificar</strong>
+            <span className="muted">
+              {formatDuration(s.unclassifiedSeconds)}
+              {share(s.unclassifiedSeconds)} · de antes de separar el tiempo por caminos
+            </span>
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
 /* ---------- Historial ---------- */
+
+const FILTERS: [Category | "all", string][] = [["all", "Todos"], ...CATEGORIES.map((c): [Category, string] => [c, CATEGORY_LABEL[c]])];
 
 const PAGE = 30;
 
 function HistoryTab() {
   const h = useHistory();
+  const catOf = useCategoryOf();
   const [shown, setShown] = useState(PAGE);
-  const list = useMemo(() => [...h.attempts].reverse(), [h.attempts]);
-  if (!list.length) {
+  // filtro por camino (013, FR-024): no se guarda
+  const [filter, setFilter] = useState<Category | "all">("all");
+  const all = useMemo(() => [...h.attempts].reverse(), [h.attempts]);
+  const list = useMemo(() => (filter === "all" ? all : all.filter((a) => catOf(a.key) === filter)), [all, filter, catOf]);
+  if (!all.length) {
     return (
       <section className="panel">
         <p className="empty">Aún no hay intentos. Cada vez que termines una pieza o una lección en Aprender o Tocar, aparecerá aquí con su nota.</p>
@@ -226,6 +302,22 @@ function HistoryTab() {
   }
   return (
     <section className="panel">
+      <div className="seg history-filter" role="group" aria-label="Camino">
+        {FILTERS.map(([v, label]) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={filter === v}
+            onClick={() => {
+              setFilter(v);
+              setShown(PAGE);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {!list.length && <p className="muted">No hay intentos de este camino.</p>}
       <ul className="attempt-list">
         {list.slice(0, shown).map((a, i) => (
           <AttemptRow key={a.at + ":" + i} a={a} />

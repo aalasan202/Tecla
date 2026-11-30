@@ -1,5 +1,5 @@
 import type { HandChoice } from "../engine/lesson";
-import { HISTORY_LIMIT, type Attempt, type AttemptSource, type Fragment, type HistoryData, type PieceSummary } from "./types";
+import { HISTORY_LIMIT, type Attempt, type AttemptSource, type Fragment, type HistoryData, type PieceSummary, type ReadingInfo } from "./types";
 
 /** Construye un intento y decide si cuenta para la evolución (FR-007, research R3). */
 export function makeAttempt(input: {
@@ -11,8 +11,10 @@ export function makeAttempt(input: {
   score: number;
   stars: number;
   frag?: Fragment;
+  /** Ronda de lectura (013): el repaso no cuenta para la evolución. */
+  reading?: ReadingInfo;
 }): Omit<Attempt, "at"> {
-  const { source, mode, hands, twoHands, tempo, score, stars, frag } = input;
+  const { source, mode, hands, twoHands, tempo, score, stars, frag, reading } = input;
   const a: Omit<Attempt, "at"> = {
     key: source.key,
     src: source.src,
@@ -24,9 +26,10 @@ export function makeAttempt(input: {
     tempo,
     score: Math.min(1, Math.max(0, score)),
     stars,
-    counts: mode === "play" && !frag && (!twoHands || hands === "both"),
+    counts: mode === "play" && !frag && (!twoHands || hands === "both") && (!reading || reading.kind === "round"),
   };
   if (frag) a.frag = frag;
+  if (reading) a.reading = reading;
   return a;
 }
 

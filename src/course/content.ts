@@ -268,7 +268,9 @@ const songsOf = (n: LevelN, hitos: SongItem[]): SongItem[] => [
 
 const level = (n: LevelN, title: string, items: (LessonOrTip | SongItem)[], technique: Level["technique"], test: SongDef[] | null): Level => {
   const { lessons, hitos } = split(items);
-  return { n, title, lessons, technique, songs: songsOf(n, hitos), test };
+  // la lectura rápida va la primera en Técnica (013, research R1)
+  const reading: Level["technique"][number] = { type: "reading", id: `lectura-${n}`, level: n };
+  return { n, title, lessons, technique: [reading, ...technique], songs: songsOf(n, hitos), test };
 };
 
 // ---------- Técnica (012, FR-012 y FR-017; aclaración Q4) ----------

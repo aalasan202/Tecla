@@ -113,3 +113,24 @@ describe("Curso real (FR-023, FR-024)", () => {
     expect(lessonProgress(LEVELS[0], s)).toEqual({ done: 1, total: 5 });
   });
 });
+
+describe("courseState: lectura rápida (013, FR-008)", () => {
+  const R = (n: LevelN): Extract<CourseItem, { type: "reading" }> => ({ type: "reading", id: `lectura-${n}`, level: n });
+  const WITH: Level[] = [lv(1, { lessons: [L("a")], technique: [R(1), SC] }), lv(2, { lessons: [L("c")], technique: [R(2)] }), lv(3), lv(4)];
+
+  it("disponible con el nivel abierto y bloqueada con el nivel cerrado", () => {
+    const s = courseState(WITH, cp(), {}, true);
+    expect(s.items["lectura-1"].status).toBe("available");
+    expect(s.items["lectura-2"].status).toBe("locked");
+  });
+
+  it("no cuenta en el avance de Técnica", () => {
+    const s = courseState(WITH, cp({ best: { "escala-c-R@2": 3 } }), {}, true);
+    expect(s.levels[1].progress.technique).toEqual({ done: 1, total: 1 });
+    expect(s.levels[2].progress.technique).toEqual({ done: 0, total: 0 });
+  });
+
+  it("findItem la encuentra en Técnica", () => {
+    expect(findItem(WITH, "lectura-2")?.path).toBe("technique");
+  });
+});

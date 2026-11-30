@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { reading } from "../state/reading";
+import { parts } from "../state/parts";
 import { DAILY_GOALS, settings, type Theme } from "../state/settings";
 import { progress } from "../state/progress";
 import { history } from "../state/history";
@@ -152,13 +154,15 @@ export function SettingsScreen() {
         )}
         {confirmReset ? (
           <div className="row">
-            <span>¿Borrar estrellas, racha, historial, estadísticas, tiempo de práctica y el avance del Curso?</span>
+            <span>¿Borrar estrellas, racha, historial, estadísticas, tiempo de práctica, el avance del Curso, la lectura y el avance por partes?</span>
             <button
               className="btn danger"
               onClick={() => {
                 progress.reset();
                 course.reset();
                 history.reset();
+                reading.reset();
+                parts.reset();
                 setConfirmReset(false);
               }}
             >

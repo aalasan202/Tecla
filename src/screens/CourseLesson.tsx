@@ -65,6 +65,7 @@ export function CourseLesson({ lesson, level, back }: { lesson: Lesson; level: L
   return (
     <Explained title={lesson.title} pages={lesson.pages} back={back}>
       <Practice
+        timeBucket="lessons"
         song={ex}
         back={back}
         modes={rhythm ? ["listen", "play"] : ["listen", "learn", "play"]}
@@ -126,6 +127,7 @@ export function CourseScale({ id, spec, level, back }: { id: string; spec: Scale
   return (
     <Explained title={title} pages={[scalePage(spec)]} back={back}>
       <Practice
+        timeBucket="technique"
         key={`${id}-${run}`}
         song={song}
         back={back}

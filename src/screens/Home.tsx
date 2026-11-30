@@ -109,7 +109,7 @@ export function Home() {
               </div>
             )}
             <div className="continue-actions">
-              <a className="btn-light" href={hrefFor({ name: "lesson", songId: song.id })}>
+              <a className="btn-light" href={hrefFor({ name: "lesson", songId: song.id, ...(last?.part ? { part: last.part } : {}) })}>
                 <IconPlay />
                 {last ? "Continuar" : "Empezar"}
               </a>

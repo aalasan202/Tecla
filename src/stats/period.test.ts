@@ -107,3 +107,57 @@ describe("periodStats", () => {
     expect(performance.now() - t0).toBeLessThan(50);
   });
 });
+
+describe("periodStats por camino (013, FR-023, SC-006)", () => {
+  const types: Record<string, "lesson" | "scale"> = { "l-pulso": "lesson", "escala-c-R": "scale" };
+  const opts = (daysBy: Record<string, Partial<Record<"lessons" | "technique" | "reading" | "songs" | "free", number>>>) => ({
+    daysBy,
+    categoryOf: (key: string) => (key.startsWith("song:") ? "songs" : key.startsWith("course:reading:") ? "reading" : types[key.slice(7)] === "scale" ? "technique" : "lessons") as "songs",
+  });
+  const esc: AttemptSource = { key: "course:escala-c-R", src: "course", title: "Escala" };
+  const lect: AttemptSource = { key: "course:reading:1", src: "course", title: "Lectura · nivel 1" };
+  const h = build([
+    [oda, day(2026, 11, 27), { score: 0.8 }],
+    [oda, day(2026, 11, 27, 13), { frag: { from: 1, to: 2, reps: 1 }, score: 1 }],
+    [lec, day(2026, 11, 26), { score: 0.6 }],
+    [esc, day(2026, 11, 26, 13), { score: 0.4 }],
+    [lect, day(2026, 11, 27, 9), { score: 0.9 }],
+    [lect, day(2026, 11, 27, 10), { score: 0.7 }],
+  ]);
+  const days = { [dayKey(day(2026, 11, 27))]: 700, [dayKey(day(2026, 11, 26))]: 400, [dayKey(day(2026, 11, 1))]: 300 };
+  const daysBy: Record<string, Partial<Record<"lessons" | "technique" | "reading" | "songs" | "free", number>>> = {
+    [dayKey(day(2026, 11, 27))]: { songs: 300, reading: 200, free: 100 },
+    [dayKey(day(2026, 11, 26))]: { lessons: 150, technique: 250 },
+  };
+
+  it("tiempo, intentos y nota media de cada camino", () => {
+    const s = periodStats("7d", days, h, today, opts(daysBy));
+    expect(s.byCategory.songs).toEqual({ seconds: 300, attempts: 2, avgPlay: 0.8 });
+    expect(s.byCategory.reading).toMatchObject({ seconds: 200, attempts: 2 });
+    expect(s.byCategory.reading.avgPlay).toBeCloseTo(0.8);
+    expect(s.byCategory.lessons).toEqual({ seconds: 150, attempts: 1, avgPlay: 0.6 });
+    expect(s.byCategory.technique).toEqual({ seconds: 250, attempts: 1, avgPlay: 0.4 });
+    expect(s.freeSeconds).toBe(100);
+  });
+
+  it("la suma por camino, Piano libre y «Sin clasificar» es el total del periodo", () => {
+    for (const p of ["7d", "30d", "all"] as const) {
+      const s = periodStats(p, days, h, today, opts(daysBy));
+      const sum = Object.values(s.byCategory).reduce((a, c) => a + c.seconds, 0) + s.freeSeconds + s.unclassifiedSeconds;
+      expect(sum, p).toBe(s.seconds);
+    }
+    expect(periodStats("30d", days, h, today, opts(daysBy)).unclassifiedSeconds).toBe(400);
+  });
+
+  it("sin opciones, los campos de antes no cambian y todo el tiempo queda sin clasificar", () => {
+    const a = periodStats("7d", days, h, today);
+    const b = periodStats("7d", days, h, today, opts(daysBy));
+    expect({ ...a, byCategory: undefined, freeSeconds: undefined, unclassifiedSeconds: undefined }).toEqual({
+      ...b,
+      byCategory: undefined,
+      freeSeconds: undefined,
+      unclassifiedSeconds: undefined,
+    });
+    expect(a.unclassifiedSeconds).toBe(a.seconds);
+  });
+});

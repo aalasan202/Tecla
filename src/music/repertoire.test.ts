@@ -3,6 +3,7 @@ import { COUNT_IN, Lesson } from "../engine/lesson";
 import { fakeHost } from "../engine/testHost";
 import { MORE } from "./repertoire";
 import { buildScore } from "./score";
+import { planOf, validatePlan } from "./plan";
 import { ORDER, SONGS } from "./songs";
 import { staffStep } from "./theory";
 import type { SongDef } from "./types";
@@ -63,8 +64,12 @@ describe.each(MORE.map((s) => [s.id, s] as const))("pieza nueva %s", (_id, song)
   const score = buildScore(song);
   const lv = levelOf(song);
 
-  it("no pasa de 32 compases (FR-011)", () => {
-    expect(score.total / score.bar).toBeLessThanOrEqual(32);
+  it("no pasa de 32 compases o, si es larga, tiene un plan válido y no pasa de 96 (008 FR-011, 013 FR-019)", () => {
+    const bars = score.total / score.bar;
+    if (bars <= 32) return;
+    expect(bars).toBeLessThanOrEqual(96);
+    expect(song.parts, "una pieza larga del repertorio lleva sus partes escritas").toBeDefined();
+    expect(validatePlan(song.parts!.map(([from, to]) => ({ from, to })), Math.ceil(bars))).toEqual([]);
   });
 
   it("respeta las manos de su nivel (FR-005)", () => {
@@ -100,7 +105,7 @@ describe.each(MORE.map((s) => [s.id, s] as const))("pieza nueva %s", (_id, song)
 });
 
 describe("pedal (009)", () => {
-  const WITH = ["oda2", "oda-acordes", "cuna", "largo", "despedida", "nochedepaz", "estrellita2", "canon", "preludio", "greensleeves", "elisa2", "nochedepaz2"];
+  const WITH = ["oda2", "oda-acordes", "cuna", "largo", "despedida", "nochedepaz", "estrellita2", "canon", "preludio", "greensleeves", "elisa2", "nochedepaz2", "oda-completa", "despedida-completa", "estrellita-variaciones", "canon-completo", "greensleeves-completa"];
   const WITHOUT = ["minueto", "elisa", "pregunta", "martinillo-canon", "rema"];
 
   it("ninguna pieza de nivel 1–2 lleva pedal (FR-002)", () => {
@@ -133,5 +138,22 @@ describe("pedal (009)", () => {
     l.stop();
     expect(r.stars).toBe(3);
     expect(r.message.toLowerCase()).not.toContain("pedal");
+  });
+});
+
+describe("piezas largas por partes (013)", () => {
+  it("los niveles 3 y 4 tienen cada uno al menos 2 piezas con plan (FR-019, SC-004b)", () => {
+    for (const lv of [3, 4]) {
+      const long = SONGS.filter((s) => levelOf(s) === lv && planOf(s));
+      expect(long.length, `nivel ${lv}`).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("ninguna pieza de los niveles 1–2 tiene plan, y todas las largas usan sus partes escritas", () => {
+    for (const s of SONGS) {
+      const plan = planOf(s);
+      if (levelOf(s) <= 2) expect(plan, s.id).toBeNull();
+      if (plan) expect(plan.parts, s.id).toEqual(s.parts!.map(([from, to]) => ({ from, to })));
+    }
   });
 });

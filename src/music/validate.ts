@@ -1,6 +1,7 @@
 import type { SongDef } from "./types";
 import { TICKS, meterOf, pitchesOf, tracksOf } from "./score";
 import { validatePedal } from "./pedal";
+import { LONG_BARS, barsOf, validatePlan } from "./plan";
 
 /**
  * Comprueba una pieza con las reglas del modelo de datos (FR-017). Devuelve la lista de errores,
@@ -62,6 +63,12 @@ export function validateSong(song: SongDef): string[] {
     prevAt = c.at;
   }
   errors.push(...validatePedal(song));
+  // partes de una pieza larga (013, research R8)
+  if (song.parts) {
+    const bars = barsOf(song);
+    if (bars <= LONG_BARS) errors.push(`solo las piezas de más de ${LONG_BARS} compases llevan partes`);
+    else errors.push(...validatePlan(song.parts.map(([from, to]) => ({ from, to })), bars).map((e) => `partes: ${e}`));
+  }
   return errors;
 }
 

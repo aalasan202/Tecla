@@ -10,6 +10,7 @@ import { CourseLesson, CourseScale } from "./CourseLesson";
 import { CourseTip } from "./CourseTip";
 import { CourseTest } from "./CourseTest";
 import { LessonScreen } from "./LessonScreen";
+import { ReadingScreen } from "./ReadingScreen";
 import { levelLabel, lockedLevelReason } from "./courseItems";
 
 function Notice({ title, text }: { title: string; text: string }) {
@@ -27,16 +28,16 @@ function Notice({ title, text }: { title: string; text: string }) {
 }
 
 /** `#curso/<id>`: cualquier elemento de un nivel abierto; si no existe o el nivel está bloqueado, lo explica. */
-export function CourseItemScreen({ itemId }: { itemId: string }) {
+export function CourseItemScreen({ itemId, review = false, part, full }: { itemId: string; review?: boolean; part?: number; full?: true }) {
   const { levels, state } = useCourse();
   const found = findItem(levels, itemId);
   if (!found) return <Notice title="No encontrado" text="Este paso del Curso no existe." />;
   if (state.items[itemId].status === "locked") return <Notice title="Todavía bloqueado" text={lockedLevelReason(found.level.n)} />;
   const back: Route = { name: "course", level: found.level.n, path: found.path };
-  return <ItemView item={found.item} level={found.level} path={found.path} back={back} />;
+  return <ItemView item={found.item} level={found.level} path={found.path} back={back} review={review} part={part} full={full} />;
 }
 
-function ItemView({ item, level, back }: { item: CourseItem; level: Level; path: Path; back: Route }) {
+function ItemView({ item, level, back, review, part, full }: { item: CourseItem; level: Level; path: Path; back: Route; review: boolean; part?: number; full?: true }) {
   switch (item.type) {
     case "lesson":
       return <CourseLesson lesson={item.lesson} level={level} back={back} />;
@@ -47,14 +48,18 @@ function ItemView({ item, level, back }: { item: CourseItem; level: Level; path:
     case "independence":
       return <Independence item={item} level={level} back={back} />;
     case "song":
-      return <CourseSong itemId={item.id} songId={item.songId} back={back} />;
+      return <CourseSong itemId={item.id} songId={item.songId} back={back} part={part} full={full} />;
+    case "reading":
+      return <ReadingScreen level={item.level} itemId={item.id} back={back} review={review} />;
   }
 }
 
 /** Canción del camino Canciones: la pieza de siempre; el Curso queda como lo último practicado. */
-function CourseSong({ itemId, songId, back }: { itemId: string; songId: string; back: Route }) {
+function CourseSong({ itemId, songId, back, part, full }: { itemId: string; songId: string; back: Route; part?: number; full?: true }) {
   useEffect(() => touchCourse(itemId), [itemId]);
-  return <LessonScreen songId={songId} back={back} onSession={() => touchCourse(itemId)} />;
+  // pieza larga: las partes se quedan dentro del Curso (013)
+  const routeFor = (step: number | "full"): Route => (step === "full" ? { name: "courseItem", itemId, full: true } : { name: "courseItem", itemId, part: step });
+  return <LessonScreen songId={songId} back={back} onSession={() => touchCourse(itemId)} part={part} full={!!full} routeFor={routeFor} />;
 }
 
 /** Independencia de manos: exige teclado MIDI (constitución 1.1.0, FR-018–020). */
@@ -62,6 +67,7 @@ function Independence({ item, level, back }: { item: Extract<CourseItem, { type:
   useEffect(() => touchCourse(item.id), [item.id]);
   return (
     <Practice
+      timeBucket="technique"
       song={item.song}
       back={back}
       allowLoop={false}

@@ -23,6 +23,8 @@ function usePieceTarget(key: string): { title: string; route: Route } | null {
     const n = raw === "u2" ? 2 : Number(raw);
     return (n === 2 || n === 3 || n === 4) && levels[n - 1].test ? { title: `Prueba del nivel ${n}`, route: { name: "courseTest", level: n } } : null;
   }
+  const reading = /^course:reading:([1-4])$/.exec(key);
+  if (reading) return { title: `Lectura · nivel ${reading[1]}`, route: { name: "courseItem", itemId: `lectura-${reading[1]}` } };
   if (key.startsWith("course:")) {
     const found = findItem(levels, key.slice(7));
     return found ? { title: itemTitle(found.item), route: { name: "courseItem", itemId: found.item.id } } : null;

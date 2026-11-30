@@ -89,31 +89,64 @@ describe("avisos al sumar práctica (011)", () => {
   it("al batir el récord de racha avisa una vez al día", async () => {
     const { progress, addPractice, notice, history } = await fresh();
     progress.set({ days: { [dayKey(day(2026, 11, 25))]: 60, [dayKey(day(2026, 11, 26))]: 60 } });
-    addPractice(30, now);
+    addPractice(30, undefined, now);
     expect(notice.get()?.kind).toBe("record");
     expect(notice.get()?.text).toContain("3 días");
     expect(history.get().cheered.record).toBe("2026-11-27");
     notice.clear();
-    addPractice(30, now);
+    addPractice(30, undefined, now);
     expect(notice.get()).toBeNull();
   });
 
   it("al cruzar el objetivo diario avisa una vez", async () => {
     const { addPractice, notice, settings, history } = await fresh();
     settings.set({ dailyGoal: 5 });
-    addPractice(200, now);
+    addPractice(200, undefined, now);
     expect(notice.get()).toBeNull();
-    addPractice(200, now);
+    addPractice(200, undefined, now);
     expect(notice.get()).toMatchObject({ kind: "goal", text: "¡Objetivo de hoy cumplido!" });
     expect(history.get().cheered.goal).toBe("2026-11-27");
     notice.clear();
-    addPractice(200, now);
+    addPractice(200, undefined, now);
     expect(notice.get()).toBeNull();
   });
 
   it("sin objetivo no hay aviso de objetivo", async () => {
     const { addPractice, notice } = await fresh();
-    addPractice(3600, now);
+    addPractice(3600, undefined, now);
     expect(notice.get()).toBeNull();
+  });
+});
+
+describe("tiempo por camino (013, research R14)", () => {
+  const now = day(2026, 11, 29);
+  async function fresh() {
+    vi.resetModules();
+    return import("./progress");
+  }
+
+  it("addPractice con categoría suma al total del día y a su categoría", async () => {
+    const { progress, addPractice } = await fresh();
+    addPractice(30, "reading", now);
+    addPractice(20, "reading", now);
+    addPractice(40, "songs", now);
+    expect(progress.get().days[dayKey(now)]).toBe(90);
+    expect(progress.get().daysBy?.[dayKey(now)]).toEqual({ reading: 50, songs: 40 });
+  });
+
+  it("sin categoría solo suma el total (compatibilidad)", async () => {
+    const { progress, addPractice } = await fresh();
+    addPractice(30, undefined, now);
+    expect(progress.get().days[dayKey(now)]).toBe(30);
+    expect(progress.get().daysBy?.[dayKey(now)]).toBeUndefined();
+  });
+
+  it("un daysBy mal formado se descarta al cargar sin perder days", async () => {
+    const map = new Map([["tecla-progress", JSON.stringify({ best: {}, last: null, days: { "2026-11-28": 60 }, daysBy: { "2026-11-28": { songs: "x", reading: 20, otra: 5 }, mal: 3 } })]]);
+    vi.stubGlobal("localStorage", { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: () => {} });
+    const { progress } = await fresh();
+    expect(progress.get().days).toEqual({ "2026-11-28": 60 });
+    expect(progress.get().daysBy).toEqual({ "2026-11-28": { reading: 20 } });
+    vi.unstubAllGlobals();
   });
 });

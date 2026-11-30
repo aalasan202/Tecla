@@ -630,3 +630,46 @@ a.btn.primary { color: var(--on-accent); }
   .midi-required { padding: 6px 12px; margin-bottom: 6px; font-size: 13px; }
   .midi-required .hint { display: none; }
 }
+
+/* ---------- Lectura rápida (013) ---------- */
+.reading-stage { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 8px 0 12px; }
+.reading-count { margin: 0; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.note-card { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; }
+.note-card-staff { width: 100%; max-width: 300px; }
+.note-card-staff svg { width: 100%; height: auto; display: block; }
+.note-card.ok .vf-stavenote { color: var(--good); }
+.note-card.miss .vf-stavenote { color: var(--bad); }
+.note-card-label { min-height: 1.5em; font-weight: 600; color: var(--bad); }
+.reading-result .stars { font-size: 26px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  body:has(.reading.playing.compact) { overflow: hidden; }
+  .reading.playing.compact {
+    display: grid; gap: 4px; height: calc(100dvh - 12px);
+    grid-template-rows: auto minmax(0, 1fr) clamp(110px, 34dvh, 170px); grid-template-columns: minmax(0, 1fr);
+  }
+  .reading.playing.compact .reading-stage { margin: 0; min-height: 0; justify-content: center; }
+  .reading.playing.compact .note-card-staff { max-width: none; height: 100%; min-height: 0; }
+  .reading.playing.compact .note-card-staff svg { height: 100%; width: auto; margin: 0 auto; }
+  .reading.playing.compact .note-card { height: 100%; min-height: 0; }
+  .reading.playing.compact .kb-wrap.fit { height: 100%; padding-bottom: 0; }
+  .reading.playing.compact .kb-wrap.fit .kb { height: 100%; }
+}
+
+/* ---------- Plan de una pieza larga (013) ---------- */
+.plan-parts { list-style: none; margin: 14px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.plan-part a {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center;
+  padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); text-decoration: none;
+}
+.plan-part a:hover { border-color: var(--accent); }
+.plan-part.next a { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.plan-part.done strong::after { content: " ✓"; color: var(--good); }
+.plan-part.full a { background: var(--accent-soft); }
+
+/* ---------- Estadísticas por camino (013) ---------- */
+.by-path h3 { margin: 4px 0 6px; }
+.by-path ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.by-path li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.by-path li strong { min-width: 7.5em; }
+.by-path li.none strong { color: var(--muted); }
+.history-filter { flex-wrap: wrap; margin-bottom: 8px; }

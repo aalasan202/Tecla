@@ -40,7 +40,7 @@ export function FreePiano() {
   useMidiInput(press);
 
   // guarda el tiempo tocado al salir
-  useEffect(() => () => addPractice(pending.current), []);
+  useEffect(() => () => addPractice(pending.current, "free"), []);
 
   const r = RANGES[range];
   const current = last[0];

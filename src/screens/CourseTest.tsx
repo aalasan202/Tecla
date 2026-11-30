@@ -112,6 +112,7 @@ export function CourseTest({ level }: { level: Level }) {
   };
   return (
     <Practice
+      timeBucket="lessons"
       key={ex.id}
       song={ex}
       back={back}

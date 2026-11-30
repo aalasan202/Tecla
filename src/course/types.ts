@@ -61,14 +61,16 @@ export type CourseItem =
   | { type: "tip"; id: string; tip: Tip }
   | { type: "scale"; id: string; scale: ScaleSpec }
   | { type: "independence"; id: string; song: SongDef; needsMidi: true }
-  | { type: "song"; id: string; songId: string; recommended: boolean };
+  | { type: "song"; id: string; songId: string; recommended: boolean }
+  /** Lectura rápida del nivel (013): `lectura-<n>`, primero en Técnica; no cuenta para el avance. */
+  | { type: "reading"; id: string; level: LevelN };
 
 export interface Level {
   n: LevelN;
   title: string;
   /** Lecciones y consejos, en el orden sugerido. */
   lessons: Extract<CourseItem, { type: "lesson" | "tip" }>[];
-  technique: Extract<CourseItem, { type: "scale" | "independence" }>[];
+  technique: Extract<CourseItem, { type: "scale" | "independence" | "reading" }>[];
   /** Hitos de 010 primero (recomendados) y después el resto de piezas del nivel. */
   songs: Extract<CourseItem, { type: "song" }>[];
   /** Prueba para abrir este nivel sin pasar por el anterior; null en el nivel 1. */
@@ -106,6 +108,10 @@ export interface Recommendation {
   level: LevelN;
   path: Path | "test";
   reason: string;
+  /** Pieza larga: parte pendiente (1‑based) a la que lleva (013). */
+  part?: number;
+  /** Lectura: empezar en modo repaso (013). */
+  review?: true;
 }
 
 export interface LevelState {
@@ -120,4 +126,12 @@ export interface CourseState {
   /** Nivel abierto más alto. */
   current: LevelN;
   recommended: Recommendation | null;
+}
+
+/** Lo que la recomendación necesita saber de fuera del Curso (013): lectura y piezas largas. */
+export interface RecommendExtras {
+  /** Notas débiles por nivel y si hoy ya hubo alguna ronda de lectura. */
+  reading?: { weak: Partial<Record<LevelN, number>>; roundToday: boolean };
+  /** Para una canción con plan: la parte pendiente (1‑based) y cuántas hay; null si no tiene plan. */
+  partOf?: (songId: string) => { next: number | "full"; total: number } | null;
 }

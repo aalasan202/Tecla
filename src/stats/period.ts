@@ -1,4 +1,5 @@
 import { dayKey } from "./streaks";
+import { CATEGORIES, categoryOf, type Category } from "./category";
 import type { Attempt, HistoryData, Origin, Period } from "./types";
 
 /** Estadísticas por periodo (011, FR-014–018, research R9). Puro. */
@@ -21,6 +22,12 @@ export interface PeriodStats {
   top: (PieceStat & { attempts: number })[];
   improved: (PieceStat & { from: number; to: number })[];
   empty: boolean;
+  /** Por camino (013). */
+  byCategory: Record<Category, CategoryStat>;
+  /** Piano libre. */
+  freeSeconds: number;
+  /** Tiempo de días sin desglose por camino (antes de la v0.8). */
+  unclassifiedSeconds: number;
 }
 
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -53,7 +60,27 @@ function firstDay(days: Record<string, number>, attempts: Attempt[], today: Date
   return first;
 }
 
-export function periodStats(period: Period, days: Record<string, number>, h: Pick<HistoryData, "attempts" | "pieces">, today: Date = new Date()): PeriodStats {
+export interface CategoryStat {
+  seconds: number;
+  attempts: number;
+  /** Nota media en Tocar sin fragmentos, 0–1; null sin datos. */
+  avgPlay: number | null;
+}
+
+export interface PeriodOptions {
+  /** Segundos por día y categoría (desde la v0.8). */
+  daysBy?: Record<string, Partial<Record<Category | "free", number>>>;
+  /** Camino de cada intento; por defecto, solo por la clave. */
+  categoryOf?: (key: string) => Category;
+}
+
+export function periodStats(
+  period: Period,
+  days: Record<string, number>,
+  h: Pick<HistoryData, "attempts" | "pieces">,
+  today: Date = new Date(),
+  opts: PeriodOptions = {},
+): PeriodStats {
   const end = atNoon(today);
   const start = period === "7d" ? addDays(end, -6) : period === "30d" ? addDays(end, -29) : firstDay(days, h.attempts, end);
   const startMs = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime();
@@ -77,6 +104,36 @@ export function periodStats(period: Period, days: Record<string, number>, h: Pic
     }
   }
   const avg = (o: Origin) => (sum[o][1] ? sum[o][0] / sum[o][1] : null);
+
+  // por camino (013): tiempo del desglose diario; intentos y nota media del historial
+  const catOf = opts.categoryOf ?? ((k: string) => categoryOf(k));
+  const byCategory = Object.fromEntries(CATEGORIES.map((c) => [c, { seconds: 0, attempts: 0, avgPlay: null }])) as Record<Category, CategoryStat>;
+  const catSum = Object.fromEntries(CATEGORIES.map((c) => [c, [0, 0]])) as Record<Category, [number, number]>;
+  for (const a of list) {
+    const c = catOf(a.key);
+    byCategory[c].attempts++;
+    if (a.mode === "play" && !a.frag) {
+      catSum[c][0] += a.score;
+      catSum[c][1]++;
+    }
+  }
+  let freeSeconds = 0;
+  let unclassifiedSeconds = 0;
+  for (const d of perDay) {
+    const split = opts.daysBy?.[dayKey(d.date)] ?? {};
+    let classified = 0;
+    for (const c of CATEGORIES) {
+      const s = Math.max(0, split[c] ?? 0);
+      byCategory[c].seconds += s;
+      classified += s;
+    }
+    const free = Math.max(0, split.free ?? 0);
+    freeSeconds += free;
+    classified += free;
+    // lo que no tiene desglose (días de antes de la v0.8) queda sin clasificar; nunca negativo
+    unclassifiedSeconds += d.seconds - classified;
+  }
+  for (const c of CATEGORIES) byCategory[c].avgPlay = catSum[c][1] ? catSum[c][0] / catSum[c][1] : null;
 
   // serie de tiempo
   let unit: PeriodStats["unit"] = "day";
@@ -142,5 +199,8 @@ export function periodStats(period: Period, days: Record<string, number>, h: Pic
     top,
     improved,
     empty: seconds === 0 && list.length === 0,
+    byCategory,
+    freeSeconds,
+    unclassifiedSeconds,
   };
 }

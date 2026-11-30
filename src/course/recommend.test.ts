@@ -67,3 +67,56 @@ describe("Siguiente recomendado (FR-008–010)", () => {
     expect(paths.size).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe("Siguiente recomendado y lectura rápida (013)", () => {
+  const R = (n: LevelN): Extract<CourseItem, { type: "reading" }> => ({ type: "reading", id: `lectura-${n}`, level: n });
+  const RL: Level[] = [
+    lv(1, { lessons: [L("a"), L("b")], technique: [R(1), SC("escala-c-R")], songs: [S("s1")] }),
+    lv(2, { lessons: [L("d")], technique: [R(2)] }),
+  ];
+  const recR = (p: CourseProgress, reading?: { weak: Partial<Record<LevelN, number>>; roundToday: boolean }) =>
+    courseState(RL, p, {}, false, false, { reading }).recommended;
+
+  it("la lectura no se propone como algo pendiente (US1)", () => {
+    expect(recR(cp({ best: { a: 2 }, recent: ["a", "b"] }))?.itemId).toBe("escala-c-R");
+  });
+
+  it("con 3 notas débiles y sin ronda hoy, propone el repaso del nivel más alto abierto (FR-008b)", () => {
+    expect(recR(cp(), { weak: { 1: 3 }, roundToday: false })).toEqual({
+      itemId: "lectura-1",
+      level: 1,
+      path: "technique",
+      reason: "Repasa las notas que más te cuestan.",
+      review: true,
+    });
+  });
+
+  it("con ronda hoy o con menos de 3 débiles, no", () => {
+    expect(recR(cp(), { weak: { 1: 3 }, roundToday: true })?.itemId).toBe("a");
+    expect(recR(cp(), { weak: { 1: 2 }, roundToday: false })?.itemId).toBe("a");
+  });
+
+  it("las débiles de un nivel que no es el más alto abierto no cuentan", () => {
+    expect(recR(cp({ best: { a: 2, b: 2 } }), { weak: { 1: 5 }, roundToday: false })?.itemId).toBe("d");
+  });
+
+  it("tras dos elementos de Técnica seguidos, el repaso se aplaza", () => {
+    expect(recR(cp({ recent: ["escala-c-R", "lectura-1"] }), { weak: { 1: 3 }, roundToday: false })?.path).not.toBe("technique");
+  });
+});
+
+describe("Siguiente recomendado y piezas largas (013, FR-020)", () => {
+  const PL: Level[] = [lv(1, { lessons: [L("a")], songs: [S("larga")] }), lv(2)];
+  const partOf = (songId: string) => (songId === "larga" ? { next: 2 as number | "full", total: 3 } : null);
+
+  it("si propone una canción con plan, lleva a su parte pendiente y lo dice", () => {
+    const r = courseState(PL, cp({ best: { a: 1 }, recent: ["a", "a"] }), {}, false, false, { partOf }).recommended;
+    expect(r).toMatchObject({ itemId: "larga", path: "songs", part: 2, reason: "Parte 2 de 3 de la pieza." });
+  });
+
+  it("con todas las partes superadas, propone tocarla completa", () => {
+    const r = courseState(PL, cp({ best: { a: 1 }, recent: ["a", "a"] }), {}, false, false, { partOf: () => ({ next: "full", total: 3 }) }).recommended;
+    expect(r).toMatchObject({ itemId: "larga", reason: "Ya puedes tocarla completa." });
+    expect(r?.part).toBeUndefined();
+  });
+});

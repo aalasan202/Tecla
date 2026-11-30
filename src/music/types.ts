@@ -66,6 +66,11 @@ export interface SongDef {
   /** Tramos de pedal de resonancia, ordenados y sin solaparse. Solo se usan desde el nivel 3. */
   pedal?: PedalSpan[];
   /**
+   * Partes del plan de una pieza larga (013): compases en base 1, inclusive. Solo en piezas
+   * incluidas de más de 32 compases; las importadas se reparten solas (`autoParts`).
+   */
+  parts?: [from: number, to: number][];
+  /**
    * Ejercicio del Curso: ritmo (cualquier tecla) o acordes (ventana de simultaneidad).
    * Las piezas del repertorio no lo usan.
    */

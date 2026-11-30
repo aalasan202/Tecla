@@ -10,7 +10,7 @@ import { ensureAudio, playClick, playTone, releaseAll } from "../audio/synth";
 import { useMidiContext, useMidiInput } from "../midi/MidiProvider";
 import { MIDI_HELP } from "../midi/useMidi";
 import { settings } from "../state/settings";
-import { addPractice } from "../state/progress";
+import { addPractice, type TimeBucket } from "../state/progress";
 import { recordAttempt } from "../state/history";
 import { makeAttempt } from "../stats/attempts";
 import type { AttemptSource } from "../stats/types";
@@ -80,6 +80,12 @@ export interface PracticeProps {
   resultActions?(result: LessonResult): ReactNode;
   /** Qué se practica: si se da, cada intento terminado y cada bucle detenido van al historial (011). */
   record?: AttemptSource;
+  /** Bucle puesto al entrar, en compases base 0 (partes de una pieza larga, 013). El alumno puede cambiarlo. */
+  initialLoop?: { from: number; to: number };
+  /** Al detener un bucle en Tocar: la mejor repetición, el fragmento usado (base 0) y las manos (013). */
+  onLoopResult?(best: LessonResult, range: { from: number; to: number }, hands: HandChoice): void;
+  /** A qué camino va el tiempo practicado en las estadísticas (013); Canciones por defecto. */
+  timeBucket?: TimeBucket;
 }
 
 /** Práctica de una pieza: partitura, teclado, pasos, tempo y bucle. La usan Canciones y el Curso. */
@@ -102,6 +108,9 @@ export function Practice({
   forceFingers = false,
   needsMidi = false,
   initialTempo,
+  initialLoop,
+  onLoopResult,
+  timeBucket = "songs",
 }: PracticeProps) {
   const score = useMemo(() => buildScore(song), [song]);
   const prefs = settings.use();
@@ -122,7 +131,7 @@ export function Practice({
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<(LessonResult & { loop?: boolean }) | null>(null);
   // fragmento en bucle: vive mientras dura la lección (se pierde al salir o cambiar de pieza)
-  const [sel, setSel] = useState<FragmentSelection>(emptySelection);
+  const [sel, setSel] = useState<FragmentSelection>(initialLoop ? { on: true, a: initialLoop.from, b: initialLoop.to } : emptySelection);
   const loopRange = useMemo(() => rangeOf(sel), [sel]);
   const loopFrom = loopRange?.from;
   const loopTo = loopRange?.to;
@@ -146,8 +155,8 @@ export function Practice({
   const notation = useRef(prefs.notation);
   notation.current = prefs.notation;
   // los callbacks pueden cambiar en cada render sin recrear la lección
-  const cb = useRef({ onStep, onAttempt, onPlayResult, record });
-  cb.current = { onStep, onAttempt, onPlayResult, record };
+  const cb = useRef({ onStep, onAttempt, onPlayResult, record, onLoopResult, timeBucket });
+  cb.current = { onStep, onAttempt, onPlayResult, record, onLoopResult, timeBucket };
   const engineRef = useRef(engine);
   engineRef.current = engine;
   const beatRef = useRef<BeatHandle>(null);
@@ -161,7 +170,7 @@ export function Practice({
   // cuánto has practicado y hasta dónde llegaste, al parar, terminar o salir
   const saveAttempt = useCallback((l: Lesson) => {
     if (startedAt.current !== null) {
-      addPractice((performance.now() - startedAt.current) / 1000);
+      addPractice((performance.now() - startedAt.current) / 1000, cb.current.timeBucket);
       startedAt.current = null;
     }
     // el bucle es práctica parcial: suma tiempo, pero no cuenta como intento de la pieza
@@ -281,6 +290,7 @@ export function Practice({
             }),
           );
         }
+        if (l.loop && summary.best.mode === "play") cb.current.onLoopResult?.(summary.best, { from: l.loop.from, to: l.loop.to }, l.hands);
         const pct = (r: LessonResult) => `${Math.round((r.score ?? 0) * 100)} %`;
         const reps = `${summary.reps} ${summary.reps === 1 ? "repetición" : "repeticiones"}`;
         setResult({ ...summary.best, loop: true, message: `${reps} · mejor ${pct(summary.best)} · última ${pct(summary.last)}` });

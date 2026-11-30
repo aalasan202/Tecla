@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 export type Route =
   | { name: "home" }
   | { name: "songs" }
-  | { name: "lesson"; songId: string }
+  | { name: "lesson"; songId: string; part?: number; full?: true }
   | { name: "piano" }
   /** Sin `tab`: la pestaña Resumen (011, FR-025). */
   | { name: "progress"; tab?: ProgressTab }
@@ -12,7 +12,7 @@ export type Route =
   | { name: "settings" }
   /** Sin nivel ni camino: el nivel abierto más alto, en Lecciones (012). */
   | { name: "course"; level?: CourseLevel; path?: CoursePath }
-  | { name: "courseItem"; itemId: string }
+  | { name: "courseItem"; itemId: string; review?: true; part?: number; full?: true }
   | { name: "courseTest"; level: 2 | 3 | 4 };
 
 export type ProgressTab = "history" | "pieces";
@@ -33,7 +33,11 @@ function parseCourse(arg: string | undefined, arg2: string | undefined, arg3: st
     const path = (Object.keys(COURSE_PATH) as CoursePath[]).find((p) => COURSE_PATH[p] === arg3);
     return n >= 1 && n <= 4 && path ? { name: "course", level: n as CourseLevel, path } : { name: "course" };
   }
-  return arg ? { name: "courseItem", itemId: decodeURIComponent(arg) } : { name: "course" };
+  if (!arg) return { name: "course" };
+  const itemId = decodeURIComponent(arg);
+  if (arg2 === "repaso") return { name: "courseItem", itemId, review: true };
+  const sub = lessonRoute(itemId, arg2, arg3);
+  return { name: "courseItem", itemId, ...(sub.name === "lesson" && sub.part ? { part: sub.part } : {}), ...(sub.name === "lesson" && sub.full ? { full: true as const } : {}) };
 }
 
 export function parseRoute(hash: string): Route {
@@ -44,7 +48,7 @@ export function parseRoute(hash: string): Route {
     case "canciones":
       return { name: "songs" };
     case "leccion":
-      return arg ? { name: "lesson", songId: decodeURIComponent(arg) } : { name: "songs" };
+      return arg ? lessonRoute(decodeURIComponent(arg), arg2, arg3) : { name: "songs" };
     case "piano":
       return { name: "piano" };
     case "progreso": {
@@ -66,7 +70,7 @@ export function hrefFor(route: Route): string {
     case "songs":
       return "#canciones";
     case "lesson":
-      return `#leccion/${encodeURIComponent(route.songId)}`;
+      return `#leccion/${encodeURIComponent(route.songId)}${route.part ? `/parte/${route.part}` : route.full ? "/completa" : ""}`;
     case "piano":
       return "#piano";
     case "progress":
@@ -78,7 +82,7 @@ export function hrefFor(route: Route): string {
     case "course":
       return route.level && route.path ? `#curso/nivel/${route.level}/${COURSE_PATH[route.path]}` : "#curso";
     case "courseItem":
-      return `#curso/${encodeURIComponent(route.itemId)}`;
+      return `#curso/${encodeURIComponent(route.itemId)}${route.review ? "/repaso" : route.part ? `/parte/${route.part}` : route.full ? "/completa" : ""}`;
     case "courseTest":
       return `#curso/prueba/${route.level}`;
   }
@@ -101,4 +105,12 @@ if (typeof window !== "undefined") window.addEventListener("hashchange", () => (
 export function goBack(fallback: Route = { name: "home" }): void {
   if (navigatedInApp && history.length > 1) history.back();
   else location.hash = hrefFor(fallback);
+}
+
+/** `#leccion/<id>`, `#leccion/<id>/parte/<k>` o `#leccion/<id>/completa` (piezas largas, 013). */
+function lessonRoute(songId: string, arg2: string | undefined, arg3: string | undefined): Route {
+  if (arg2 === "completa") return { name: "lesson", songId, full: true };
+  const k = Number(arg3);
+  if (arg2 === "parte" && Number.isInteger(k) && k >= 1) return { name: "lesson", songId, part: k };
+  return { name: "lesson", songId };
 }
