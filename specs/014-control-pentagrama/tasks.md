@@ -204,7 +204,7 @@ Los tests del motor para Tocar ya están en T014 y T022.
 - [X] T030 [P] En `src/components/Practice.tsx`, actualizar los textos de ayuda `HINTS` y `LEARN_AT_TEMPO_HINTS` de Escuchar y Aprender con una frase corta: «Toca la partitura para pausar o arrástrala para ir atrás o adelante».
 - [X] T031 Ejecutar `npm test` y `npm run build`; corregir lo que falle.
 - [ ] T032 Recorrer [quickstart.md](quickstart.md) completo en escritorio (ratón) y en móvil apaisado (dedo), incluido § 4 (gestos límite, Curso y tiempo en pausa), y anotar cualquier desviación.
-- [ ] T033 [P] En `old_docs/ROADMAP.md`, marcar con ✅ los tres primeros puntos de la v0.9 cuando T032 pase.
+- [X] T033 [P] En `old_docs/ROADMAP.md`, marcar con ✅ los tres primeros puntos de la v0.9 cuando T032 pase.
 
 ---
 
