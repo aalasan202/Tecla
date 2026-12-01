@@ -698,3 +698,9 @@ a.btn.primary { color: var(--on-accent); }
 .latency-test { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .latency-pad { width: 100%; min-height: 120px; border-radius: 16px; border: 2px dashed var(--accent); background: var(--accent-soft); color: var(--ink); font-size: 20px; font-weight: 700; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .latency-pad:active { background: var(--accent); color: var(--on-accent); }
+
+/* 017: «Prepara» junto a la canción recomendada */
+.path-item:has(.path-prepare) { display: flex; gap: 8px; align-items: stretch; }
+.path-item:has(.path-prepare) .path-link { flex: 1; min-width: 0; }
+.path-prepare { flex: none; display: grid; place-items: center; padding: 0 14px; border-radius: 12px; border: 1px dashed var(--accent); color: var(--accent-ink); background: var(--surface); font-weight: 600; font-size: 14px; text-decoration: none; }
+.path-prepare:hover { background: var(--accent-soft); }

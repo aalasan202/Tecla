@@ -51,6 +51,8 @@ export interface SongDef {
   bar?: number;
   /** Compás de 6/8. Sin él, el compás es bar/4. */
   time?: "6/8";
+  /** Tonalidad menor (017): no se deduce de las notas. */
+  minor?: true;
   /** Armadura inicial, −7 … +7; 0 por defecto. */
   key?: number;
   keyChanges?: KeyChange[];

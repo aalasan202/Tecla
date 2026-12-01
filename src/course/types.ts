@@ -1,4 +1,5 @@
 import type { SongDef } from "../music/types";
+import type { Concept } from "./requirements";
 
 /** Los cuatro bloques de contenido de las lecciones. */
 export type Block = "reading" | "rhythm" | "position" | "chords";
@@ -30,6 +31,17 @@ export interface Lesson {
   title: string;
   pages: ExplainPage[];
   exercise: SongDef;
+  /** Conceptos que enseña (017): la comprobación de requisitos los cruza con las canciones. */
+  teaches: Concept[];
+  /** Lección nueva de 017: no cuenta para la migración de niveles abiertos (research R7). */
+  added?: "017";
+}
+
+/** «Prepara» (017): compases difíciles de una canción recomendada, en base 1, inclusive (2–4). */
+export interface PrepareSpec {
+  from: number;
+  to: number;
+  text: string;
 }
 
 export interface Tip {
@@ -61,7 +73,15 @@ export type CourseItem =
   | { type: "tip"; id: string; tip: Tip }
   | { type: "scale"; id: string; scale: ScaleSpec }
   | { type: "independence"; id: string; song: SongDef; needsMidi: true }
-  | { type: "song"; id: string; songId: string; recommended: boolean }
+  | {
+      type: "song";
+      id: string;
+      songId: string;
+      recommended: boolean;
+      /** Lección que la prepara: la recomendación espera a que esté hecha (017). */
+      after?: string;
+      prepare?: PrepareSpec;
+    }
   /** Lectura rápida del nivel (013): `lectura-<n>`, primero en Técnica; no cuenta para el avance. */
   | { type: "reading"; id: string; level: LevelN };
 
@@ -91,6 +111,8 @@ export interface CourseProgress {
   tests?: Partial<Record<"2" | "3" | "4", true>>;
   /** Últimos elementos practicados, el más nuevo al final (012, para la recomendación). */
   recent?: string[];
+  /** Niveles que el alumno ya tuvo abiertos: no se cierran al añadir lecciones (017). */
+  opened?: Partial<Record<"2" | "3" | "4", true>>;
 }
 
 export type ItemStatus = "locked" | "available" | "done" | "needsMidi";

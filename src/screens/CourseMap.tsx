@@ -32,7 +32,7 @@ export function CourseMap({ level, path = "lessons" }: { level?: CourseLevel; pa
 
   return (
     <div className="screen course">
-      <TopBar title="Curso" back={{ name: "home" }} />
+      <TopBar title="Curso" back={{ name: "home" }} home />
 
       {rec && (
         <section className="panel course-rec" aria-label="Siguiente recomendado">
@@ -143,6 +143,12 @@ function ItemRow({ item, st, recommended, onLocked }: { item: CourseItem; st: It
       ) : (
         <a className="path-link" href={hrefFor({ name: "courseItem", itemId: item.id })}>
           {body}
+        </a>
+      )}
+      {!locked && item.type === "song" && item.prepare && (
+        // «Prepara» (017, US5): los compases difíciles con el bucle ya puesto
+        <a className="path-prepare" href={hrefFor({ name: "courseItem", itemId: item.id, prepare: true })} aria-label={`Prepara ${itemTitle(item)}: compases ${item.prepare.from}–${item.prepare.to}`}>
+          Prepara
         </a>
       )}
     </li>

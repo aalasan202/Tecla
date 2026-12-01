@@ -50,6 +50,10 @@ describe("rutas del Curso por niveles (012)", () => {
 });
 
 describe("rutas de la lectura rápida (013)", () => {
+  it("#curso/hito-oda/prepara abre «Prepara» y vuelve (017)", () => {
+    expect(parseRoute("#curso/hito-oda/prepara")).toEqual({ name: "courseItem", itemId: "hito-oda", prepare: true });
+    expect(hrefFor({ name: "courseItem", itemId: "hito-oda", prepare: true })).toBe("#curso/hito-oda/prepara");
+  });
   it("#curso/lectura-2/repaso abre la lectura en modo repaso y vuelve", () => {
     expect(parseRoute("#curso/lectura-2/repaso")).toEqual({ name: "courseItem", itemId: "lectura-2", review: true });
     expect(hrefFor({ name: "courseItem", itemId: "lectura-2", review: true })).toBe("#curso/lectura-2/repaso");

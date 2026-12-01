@@ -55,7 +55,7 @@ export default function App() {
       screen = <CourseMap level={route.level} path={route.path} />;
       break;
     case "courseItem":
-      screen = <CourseItemScreen key={route.itemId + (route.review ? "/repaso" : "")} itemId={route.itemId} review={route.review} part={route.part} full={route.full} />;
+      screen = <CourseItemScreen key={route.itemId + (route.review ? "/repaso" : route.prepare ? "/prepara" : "")} itemId={route.itemId} review={route.review} part={route.part} full={route.full} prepare={!!route.prepare} />;
       break;
     case "courseTest":
       screen = <CourseTestScreen key={route.level} level={route.level} />;

@@ -30,7 +30,14 @@ export function recommend(
   const { reading } = extras;
   const pending = (lv: Level, path: Path) =>
     // la lectura nunca está «hecha»: solo se propone con la regla del repaso (013, research R12)
-    listOf(lv, path).filter((it) => st.items[it.id]?.status === "available" && (midiOk || it.type !== "independence") && it.type !== "reading");
+    listOf(lv, path).filter(
+      (it) =>
+        st.items[it.id]?.status === "available" &&
+        (midiOk || it.type !== "independence") &&
+        it.type !== "reading" &&
+        // la canción recomendada espera a la lección que la prepara (017, research R6)
+        !(it.type === "song" && it.after && st.items[it.after]?.status !== "done"),
+    );
 
   const pathOfId = (id: string): Path | null => {
     for (const lv of levels) for (const p of ORDER) if (listOf(lv, p).some((it) => it.id === id)) return p;

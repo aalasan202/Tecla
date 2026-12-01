@@ -56,6 +56,7 @@ const BASE: SongDef[] = [
   },
   {
     id: "elisa", title: "Para Elisa", level: "Nivel 3 · Beethoven · 3/4", tempo: 70, bar: 3, px: 64,
+    minor: true,
     origin: "Ludwig van Beethoven (1770–1827), WoO 59, 1810; fragmento",
     n: [[0, 2], [76, 0.5], [75, 0.5],
       [76, 0.5], [75, 0.5], [76, 0.5], [71, 0.5], [74, 0.5], [72, 0.5], [69, 1.5], [60, 0.5], [64, 0.5], [69, 0.5],
@@ -148,6 +149,7 @@ const PRO: SongDef[] = [
     // popular inglesa (s. XVI), en La menor; la anacrusa se completa con silencio.
     // Tempo en negras con puntillo por minuto (dos pulsos por compás)
     id: "greensleeves", title: "Greensleeves", level: "Nivel 4 · Popular inglesa · 6/8 · Pedal", tempo: 50, time: "6/8",
+    minor: true,
     origin: "Popular inglesa, s. XVI; arreglo del proyecto",
     r: [[0, 2.5], [69, 0.5],
       [72, 1], [74, 0.5], [76, 0.75], [77, 0.25], [76, 0.5],

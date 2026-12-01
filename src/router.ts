@@ -12,7 +12,8 @@ export type Route =
   | { name: "settings" }
   /** Sin nivel ni camino: el nivel abierto más alto, en Lecciones (012). */
   | { name: "course"; level?: CourseLevel; path?: CoursePath }
-  | { name: "courseItem"; itemId: string; review?: true; part?: number; full?: true }
+  /** `prepare`: «Prepara» de una canción recomendada del Curso (017). */
+  | { name: "courseItem"; itemId: string; review?: true; part?: number; full?: true; prepare?: true }
   | { name: "courseTest"; level: 2 | 3 | 4 };
 
 export type ProgressTab = "history" | "pieces";
@@ -36,6 +37,7 @@ function parseCourse(arg: string | undefined, arg2: string | undefined, arg3: st
   if (!arg) return { name: "course" };
   const itemId = decodeURIComponent(arg);
   if (arg2 === "repaso") return { name: "courseItem", itemId, review: true };
+  if (arg2 === "prepara") return { name: "courseItem", itemId, prepare: true };
   const sub = lessonRoute(itemId, arg2, arg3);
   return { name: "courseItem", itemId, ...(sub.name === "lesson" && sub.part ? { part: sub.part } : {}), ...(sub.name === "lesson" && sub.full ? { full: true as const } : {}) };
 }
@@ -82,7 +84,7 @@ export function hrefFor(route: Route): string {
     case "course":
       return route.level && route.path ? `#curso/nivel/${route.level}/${COURSE_PATH[route.path]}` : "#curso";
     case "courseItem":
-      return `#curso/${encodeURIComponent(route.itemId)}${route.review ? "/repaso" : route.part ? `/parte/${route.part}` : route.full ? "/completa" : ""}`;
+      return `#curso/${encodeURIComponent(route.itemId)}${route.review ? "/repaso" : route.prepare ? "/prepara" : route.part ? `/parte/${route.part}` : route.full ? "/completa" : ""}`;
     case "courseTest":
       return `#curso/prueba/${route.level}`;
   }

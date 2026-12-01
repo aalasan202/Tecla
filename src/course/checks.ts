@@ -55,7 +55,8 @@ export function checkCourse(levels: Level[], repertoireIds: Set<string>): string
   for (const l of levels.slice(2)) {
     const n = lessonsOf([l]).length;
     const t = tipsOf(l).length;
-    if (n < 4 || n > 6) errors.push(`nivel ${l.n}: ${n} lecciones (deben ser 4–6)`);
+    // 4–8 (017: los niveles 3 y 4 ganan las lecciones que piden sus canciones)
+    if (n < 4 || n > 8) errors.push(`nivel ${l.n}: ${n} lecciones (deben ser 4–8)`);
     if (t < 3 || t > 4) errors.push(`nivel ${l.n}: ${t} consejos (deben ser 3–4)`);
   }
 

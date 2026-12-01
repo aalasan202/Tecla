@@ -55,6 +55,21 @@ Objetivo: un producto público para aprender piano desde cero con un teclado MID
 
 - Ajuste de latencia en Ajustes (en milisegundos), con una pequeña prueba para calcularlo, para que con Bluetooth o en algunos móviles no se marquen como tarde notas tocadas a tiempo.✅
 
+## v0.9.1 · Un Curso que prepara para sus canciones ✅
+Objetivo: que todo lo que pide cada canción del Curso se haya enseñado antes, en su nivel o en uno anterior.
+- Test automático de requisitos: cada lección declara lo que enseña (duraciones, rango de notas, alteraciones, armaduras, compases, ligaduras de prolongación) y el test falla si una canción del nivel N pide algo que no se ha enseñado antes.✅
+- Nivel 1: la negra con puntillo y la corchea llegan antes de la *Oda a la alegría*, y la blanca con puntillo antes de *Los santos* (o se mueven esas piezas al nivel 2).✅
+- Nivel 3: notas agudas en clave de sol con líneas adicionales (Do5–La5), para *Para Elisa*, el *Minueto*, *Noche de paz* y las variaciones de *Estrellita*.✅
+- Nivel 3: alteraciones sueltas (sostenido, bemol y becuadro, que valen hasta el final del compás), antes de *Para Elisa*.✅
+- Nivel 3: ligadura de prolongación (una sola nota que dura más) frente a la ligadura de expresión.✅
+- Nivel 3: pasar el pulgar y extender la mano dentro de una melodía, con un fragmento del *Minueto*, para enlazar las escalas de Técnica con las piezas.✅
+- Nivel 3: la anacrusa (empezar a mitad de compás), en el compás de 3/4.✅
+- Nivel 4: notas graves de clave de fa por debajo del Fa2, para el *Canon*.✅
+- Nivel 4: corchea con puntillo y semicorchea, el ritmo de *Greensleeves*.✅
+- Nivel 4: dos sostenidos (Re mayor) y la tonalidad menor, para el *Canon*, *Greensleeves* y *Para Elisa*.✅
+- Los ejercicios de cada lección usan un fragmento real de la canción que viene después.✅
+- Paso «Prepara» antes de cada canción recomendada: los 2–4 compases más difíciles con el bucle ya puesto.✅
+
 ## v1.0 · Cuentas
 - Registro e inicio de sesión (Supabase) y progreso sincronizado entre dispositivos.
 - Dominio propio, analítica respetuosa con la privacidad y página de presentación.

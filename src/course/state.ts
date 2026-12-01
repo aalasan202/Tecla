@@ -14,6 +14,38 @@ export const itemsOf = (level: Level, path: Path): CourseItem[] =>
 const byTest = (cp: CourseProgress, n: LevelN): boolean =>
   !!cp.tests?.[String(n) as "2" | "3" | "4"] || (n === 2 && !!(cp.skipped.u1 || cp.skipped.u2));
 
+/** Nivel ya abierto alguna vez (017): no se cierra al añadir lecciones. */
+const wasOpened = (cp: CourseProgress, n: LevelN): boolean => !!cp.opened?.[String(n) as "2" | "3" | "4"];
+
+/**
+ * Apertura: nivel 1 siempre; N por lecciones del anterior, por prueba o por haberse abierto ya;
+ * abrir uno abre los de antes. Con `legacy`, las lecciones de 017 no cuentan (migración, R7).
+ */
+function openness(levels: Level[], cp: CourseProgress, unlockAll: boolean, legacy: boolean): Record<number, boolean> {
+  const lessonsPassed = (lv: Level) =>
+    lv.lessons.every((i) => i.type !== "lesson" || (legacy && i.lesson.added === "017") || (cp.best[i.id] ?? 0) >= PASS_STARS);
+  const open: Record<number, boolean> = {};
+  levels.forEach((lv, i) => {
+    open[lv.n] =
+      unlockAll || lv.n === 1 || byTest(cp, lv.n) || wasOpened(cp, lv.n) || (i > 0 && open[levels[i - 1].n] && lessonsPassed(levels[i - 1]));
+  });
+  for (let i = levels.length - 2; i >= 0; i--) if (open[levels[i + 1].n]) open[levels[i].n] = true;
+  return open;
+}
+
+const asOpened = (levels: Level[], open: Record<number, boolean>): NonNullable<CourseProgress["opened"]> =>
+  Object.fromEntries(levels.filter((lv) => lv.n > 1 && open[lv.n]).map((lv) => [String(lv.n), true]));
+
+/** Niveles abiertos ahora según las reglas vigentes, para apuntarlos en `opened` (017). */
+export function openedLevels(levels: Level[], cp: CourseProgress): NonNullable<CourseProgress["opened"]> {
+  return asOpened(levels, openness(levels, cp, false, false));
+}
+
+/** Niveles que estaban abiertos antes de 017 (sin contar sus lecciones nuevas o movidas). */
+export function legacyOpened(levels: Level[], cp: CourseProgress): NonNullable<CourseProgress["opened"]> {
+  return asOpened(levels, openness(levels, cp, false, true));
+}
+
 /**
  * Estado del Curso (012, data-model reglas 1–7). Puro: el progreso, las estrellas de
  * Canciones y si hay teclado MIDI entran como argumentos.
@@ -28,14 +60,7 @@ export function courseState(
   /** Lectura y piezas largas, para la recomendación (013). */
   extras: RecommendExtras = {},
 ): CourseState {
-  const lessonsPassed = (lv: Level) => lv.lessons.every((i) => i.type !== "lesson" || (cp.best[i.id] ?? 0) >= PASS_STARS);
-
-  // apertura: nivel 1 siempre; N por lecciones del anterior o por prueba; abrir uno abre los de antes
-  const open: Record<number, boolean> = {};
-  levels.forEach((lv, i) => {
-    open[lv.n] = unlockAll || lv.n === 1 || byTest(cp, lv.n) || (i > 0 && open[levels[i - 1].n] && lessonsPassed(levels[i - 1]));
-  });
-  for (let i = levels.length - 2; i >= 0; i--) if (open[levels[i + 1].n]) open[levels[i].n] = true;
+  const open = openness(levels, cp, unlockAll, false);
 
   const items: Record<string, ItemState> = {};
   const stateOf = (item: CourseItem, isOpen: boolean): ItemState => {

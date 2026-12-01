@@ -10,13 +10,13 @@ describe("estructura del Curso (010 FR-034/035; 012 FR-021/022, SC-005)", () => 
     expect(checkCourse(LEVELS, REPERTOIRE)).toEqual([]);
   });
 
-  it("los niveles 1 y 2 conservan las 14 lecciones, 7 hitos y 13 consejos de 010", () => {
+  it("los niveles 1 y 2 conservan las 14 lecciones y 13 consejos de 010; 6 hitos (017: la Oda con acordes pasa al nivel 3)", () => {
     const base = LEVELS.slice(0, 2);
     const lessons = base.flatMap((l) => l.lessons);
     expect(LEVELS.map((l) => l.n)).toEqual([1, 2, 3, 4]);
     expect(lessons.filter((i) => i.type === "lesson")).toHaveLength(14);
     expect(lessons.filter((i) => i.type === "tip")).toHaveLength(13);
-    expect(base.flatMap((l) => l.songs).filter((s) => s.recommended)).toHaveLength(7);
+    expect(base.flatMap((l) => l.songs).filter((s) => s.recommended)).toHaveLength(6);
   });
 
   it("detecta una canción que no existe, un consejo largo y un nivel sin prueba", () => {

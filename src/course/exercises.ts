@@ -46,11 +46,12 @@ export const PENTAGRAMA = one("pentagrama", "Do‑Re‑Mi‑Fa‑Sol en el penta
   [62, 2], [60, 2],
 ]);
 
-export const PULSO = one("pulso", "El pulso: negras y blancas", 1, 80, [
+/** El ritmo de «Cinco dedos» (017, FR-010), con blancas en lugar de redondas. */
+export const PULSO = one("pulso", "El pulso: el ritmo de Cinco dedos", 1, 80, [
   [C4, 1], [C4, 1], [C4, 1], [C4, 1],
   [C4, 2], [C4, 2],
-  [C4, 1], [C4, 1], [C4, 2],
-  [C4, 2], [C4, 1], [C4, 1],
+  [C4, 1], [C4, 1], [C4, 1], [C4, 1],
+  [C4, 2], [C4, 2],
 ], "rhythm");
 
 export const REDONDAS = one("redondas", "Redondas y silencios", 1, 80, [
@@ -70,35 +71,36 @@ export const PASOS_SALTOS = one("pasos-saltos", "Pasos y saltos", 1, 80, [
 
 // ---------- Unidad 2 ----------
 
-export const PUNTILLO = one("puntillo", "El puntillo", 2, 72, [
-  [C4, 3], [C4, 1],
-  [C4, 1.5], [C4, 0.5], [C4, 2],
-  [C4, 3], [C4, 1],
-  [C4, 1.5], [C4, 0.5], [C4, 1], [C4, 1],
-  [C4, 4],
-], "rhythm");
-
-export const CORCHEAS = one("corcheas", "Corcheas", 2, 72, [
-  [C4, 1], [C4, 1], [C4, 0.5], [C4, 0.5], [C4, 1],
-  [C4, 0.5], [C4, 0.5], [C4, 0.5], [C4, 0.5], [C4, 2],
-  [C4, 1], [C4, 0.5], [C4, 0.5], [C4, 1], [C4, 1],
-  [C4, 4],
-], "rhythm");
-
-export const FUERA_POSICION = one("fuera-posicion", "Notas fuera de la posición", 2, 80, [
-  [60, 1], [62, 1], [64, 1], [67, 1],
-  [69, 2], [67, 2],
-  [60, 1], [57, 1], [55, 2],
-  [57, 1], [60, 1], [71, 1], [69, 1],
-  [67, 2], [60, 2],
+/** El final de cada frase de la «Oda a la alegría» (compases 3–4 y 7–8; 017: nivel 1, FR-010). */
+export const PUNTILLO = one("puntillo", "El puntillo de la Oda", 1, 72, [
+  [60, 1], [60, 1], [62, 1], [64, 1],
+  [64, 1.5], [62, 0.5], [62, 2],
+  [60, 1], [60, 1], [62, 1], [64, 1],
+  [62, 1.5], [60, 0.5], [60, 2],
 ]);
 
-export const SALTOS = one("saltos", "Cambiar de posición", 2, 80, [
-  [60, 1], [62, 1], [64, 1], [65, 1],
-  [67, 2], [0, 2],
-  [67, 1], [69, 1], [71, 1], [72, 1],
-  [74, 2], [72, 1], [71, 1],
-  [67, 4],
+/** Las corcheas de «Martinillo» (compases 3–6, FR-010). */
+export const CORCHEAS = one("corcheas", "Las corcheas de Martinillo", 2, 72, [
+  [64, 1], [65, 1], [67, 2],
+  [64, 1], [65, 1], [67, 2],
+  [67, 0.5], [69, 0.5], [67, 0.5], [65, 0.5], [64, 1], [60, 1],
+  [67, 0.5], [69, 0.5], [67, 0.5], [65, 0.5], [64, 1], [60, 1],
+]);
+
+/** Por debajo del Do central: el comienzo de «Old MacDonald» (compases 1–4, FR-010). */
+export const FUERA_POSICION = one("fuera-posicion", "Notas fuera de la posición", 2, 80, [
+  [60, 1], [60, 1], [60, 1], [55, 1],
+  [57, 1], [57, 1], [55, 2],
+  [64, 1], [64, 1], [62, 1], [62, 1],
+  [60, 3], [55, 1],
+]);
+
+/** «Oh! Susana» (compases 2–5, FR-010): la mano sube hasta el La sin perder la posición. */
+export const SALTOS = one("saltos", "Moverse por la melodía de Susana", 2, 80, [
+  [64, 1], [67, 1], [67, 1.5], [69, 0.5],
+  [67, 1], [64, 1], [60, 1.5], [62, 0.5],
+  [64, 1], [64, 1], [62, 1], [60, 1],
+  [62, 3], [60, 1],
 ]);
 
 // ---------- Unidad 3 ----------
@@ -200,9 +202,10 @@ const def = (id: string, title: string, level: 3 | 4, tempo: number, parts: Part
 /** Pedal en cada compás de 4/4: se cambia (levantar y pisar) en cada acorde nuevo. */
 const pedalBars = (bars: number): [number, number][] => Array.from({ length: bars }, (_, i) => [i * 4, (i + 1) * 4] as [number, number]);
 
-export const DOS_MANOS = def("dos-manos", "Las dos manos a la vez", 3, 72, {
-  r: [[64, 1], [62, 1], [60, 2], [64, 1], [62, 1], [60, 2], [60, 1], [62, 1], [64, 1], [65, 1], [64, 4]],
-  l: [[48, 4], [43, 4], [48, 2], [43, 2], [48, 4]],
+/** La «Oda a la alegría» con acordes (compases 1–4, FR-010). */
+export const DOS_MANOS = def("dos-manos", "Las dos manos a la vez: la Oda con acordes", 3, 66, {
+  r: [[64, 1], [64, 1], [65, 1], [67, 1], [67, 1], [65, 1], [64, 1], [62, 1], [60, 1], [60, 1], [62, 1], [64, 1], [64, 1.5], [62, 0.5], [62, 2]],
+  l: [[DO, 2], [DO, 2], [SOL, 2], [SOL, 2], [DO, 2], [DO, 2], [SOL, 2], [SOL, 2]],
 });
 
 export const TRES_CUARTOS = def("tres-cuartos", "El compás de 3/4", 3, 90, {
@@ -215,25 +218,29 @@ export const ARMADURA = def("armadura", "Sol mayor: el Fa sostenido", 3, 80, {
   n: [[67, 1], [69, 1], [71, 1], [72, 1], [74, 2], [72, 1], [71, 1], [69, 1], [66, 1], [67, 2], [71, 1], [69, 1], [66, 1], [69, 1], [67, 4]],
 });
 
-export const PEDAL = def("pedal", "Acordes con pedal", 3, 60, {
-  kind: "chords",
-  r: silentRight(4),
-  l: [[DO, 4], [FA, 4], [SOL, 4], [DO, 4]],
-  pedal: pedalBars(4),
+/** «Canción de cuna» con pedal (compases 2–5, FR-010): un cambio de pedal en cada compás. */
+export const PEDAL = def("pedal", "La Canción de cuna con pedal", 3, 60, {
+  bar: 3,
+  r: [[67, 1.5], [64, 0.5], [64, 1], [67, 2], [64, 0.5], [67, 0.5], [72, 1], [71, 1.5], [69, 0.5], [69, 1], [67, 1], [62, 0.5], [64, 0.5]],
+  l: [[48, 3], [48, 3], [43, 3], [43, 3]],
+  pedal: [[0, 3], [3, 6], [6, 9], [9, 12]],
 });
 
-export const LIGADURAS = def("ligaduras", "Frases con ligadura", 3, 80, {
+/** «Noche de paz» (compases 1–4 y 9–12, FR-010): frases ligadas. */
+export const LIGADURAS = def("ligaduras", "Las frases de Noche de paz", 3, 66, {
+  bar: 3,
   n: [
-    [60, 1, { slur: "start" }], [62, 1], [64, 1], [65, 1, { slur: "end" }],
-    [67, 2, { slur: "start" }], [65, 2, { slur: "end" }],
-    [64, 1, { slur: "start" }], [62, 1], [60, 2, { slur: "end" }],
-    [62, 1, { slur: "start" }], [64, 1], [60, 2, { slur: "end" }],
+    [67, 1.5, { slur: "start" }], [69, 0.5], [67, 1], [64, 3, { slur: "end" }],
+    [67, 1.5, { slur: "start" }], [69, 0.5], [67, 1], [64, 3, { slur: "end" }],
+    [69, 2, { slur: "start" }], [69, 1], [72, 1.5], [71, 0.5], [69, 1, { slur: "end" }],
+    [67, 1.5, { slur: "start" }], [69, 0.5], [67, 1], [64, 3, { slur: "end" }],
   ],
 });
 
-export const SEIS_OCHOS = def("seis-ochos", "El compás de 6/8", 4, 50, {
+/** «Rema, rema» (compases 1–4, FR-010): el balanceo del 6/8. */
+export const SEIS_OCHOS = def("seis-ochos", "El compás de 6/8: Rema, rema", 4, 50, {
   time: "6/8",
-  n: [[60, 1], [64, 0.5], [67, 1], [64, 0.5], [65, 1.5], [64, 1.5], [62, 1], [64, 0.5], [65, 1], [62, 0.5], [60, 3]],
+  n: [[60, 1.5], [60, 1.5], [60, 1], [62, 0.5], [64, 1.5], [64, 1], [62, 0.5], [64, 1], [65, 0.5], [67, 3]],
 });
 
 export const SEMICORCHEAS = def("semicorcheas", "Semicorcheas", 4, 60, {
@@ -276,6 +283,107 @@ export const TEST_N4: SongDef[] = [
   def("prueba-n4-chords", "Prueba · Acordes con pedal", 3, 60, { kind: "chords", r: silentRight(4), l: [[FA, 4], [DO, 4], [SOL, 4], [DO, 4]], pedal: pedalBars(4) }),
 ];
 
+// ---------- 017: lo que piden las canciones de los niveles 3 y 4 ----------
+
+/** Más arriba en clave de sol: Do5–La5 con líneas adicionales. */
+export const AGUDAS = def("agudas", "Más arriba en clave de sol", 3, 72, {
+  n: [
+    [72, 1], [74, 1], [76, 1], [77, 1],
+    [79, 2], [77, 2],
+    [76, 1], [74, 1], [72, 2],
+    [71, 1], [72, 1], [74, 2],
+    [76, 1], [79, 1], [81, 1], [79, 1],
+    [76, 2], [72, 2],
+  ],
+});
+
+/** Sostenidos, bemoles y becuadros: el comienzo de «Para Elisa» (Re♯ y su becuadro en el mismo compás). */
+export const ALTERACIONES = def("alteraciones", "El comienzo de Para Elisa", 3, 60, {
+  bar: 3,
+  n: [
+    [0, 2], [76, 0.5], [75, 0.5],
+    [76, 0.5], [75, 0.5], [76, 0.5], [71, 0.5], [74, 0.5], [72, 0.5],
+    [69, 1.5], [60, 0.5], [64, 0.5], [69, 0.5],
+    [71, 1.5], [64, 0.5], [68, 0.5], [71, 0.5],
+    [72, 3],
+  ],
+});
+
+/** Ligadura de prolongación: una nota que sigue sonando al pasar la barra. */
+export const PROLONGACION = def("prolongacion", "Notas ligadas", 3, 72, {
+  n: [[60, 1], [62, 1], [64, 2], [65, 6], [64, 2], [62, 2], [64, 2], [60, 4]],
+});
+
+/** Pasar el pulgar en una melodía: el comienzo del «Minueto en Sol» y una escala con paso del pulgar. */
+export const PULGAR = def("pulgar", "El pulgar en el Minueto", 3, 72, {
+  bar: 3,
+  key: 1,
+  n: [
+    [74, 1, { f: 5 }], [67, 0.5, { f: 1 }], [69, 0.5, { f: 2 }], [71, 0.5, { f: 3 }], [72, 0.5, { f: 4 }],
+    [74, 1, { f: 5 }], [67, 1, { f: 1 }], [67, 1, { f: 1 }],
+    [67, 0.5, { f: 1 }], [69, 0.5, { f: 2 }], [71, 0.5, { f: 3 }], [72, 0.5, { f: 1 }], [74, 0.5, { f: 2 }], [76, 0.5, { f: 3 }],
+    [78, 0.5, { f: 4 }], [79, 0.5, { f: 5 }], [78, 0.5, { f: 4 }], [76, 0.5, { f: 3 }], [74, 1, { f: 2 }],
+    [67, 3, { f: 1 }],
+  ],
+});
+
+/** Corchea con puntillo y semicorchea: el ritmo de «Greensleeves». */
+export const CORCHEA_PUNTILLO = def("corchea-puntillo", "El ritmo de Greensleeves", 4, 40, {
+  time: "6/8",
+  n: [
+    [72, 1], [74, 0.5], [76, 0.75], [77, 0.25], [76, 0.5],
+    [74, 1], [71, 0.5], [67, 0.75], [69, 0.25], [71, 0.5],
+    [72, 1], [69, 0.5], [69, 0.75], [68, 0.25], [69, 0.5],
+    [71, 1], [68, 0.5], [64, 1.5],
+    [69, 3],
+  ],
+});
+
+/** Dos sostenidos: una melodía en Re mayor (Fa♯ y Do♯). */
+export const RE_MAYOR = def("re-mayor", "Re mayor: Fa♯ y Do♯", 4, 72, {
+  key: 2,
+  n: [
+    [62, 1], [64, 1], [66, 1], [67, 1],
+    [69, 2], [71, 1], [73, 1],
+    [74, 4],
+    [73, 1], [71, 1], [69, 2],
+    [66, 1], [64, 1], [62, 2],
+  ],
+});
+
+/** Clave de fa: el bajo del «Canon» (hasta el Re2, FR-010) y una subida hasta el Do4. */
+export const CLAVE_FA_EXTREMOS = def("clave-fa-extremos", "Clave de fa: el bajo del Canon", 4, 66, {
+  r: silentRight(6),
+  l: [
+    [50, 2], [45, 2],
+    [47, 2], [42, 2],
+    [43, 2], [38, 2],
+    [43, 2], [45, 2],
+    [55, 1], [57, 1], [59, 1], [60, 1],
+    [50, 4],
+  ],
+});
+
+/** Prueba del nivel 2 (017): también la negra con puntillo, que ahora es del nivel 1. */
+const PRUEBA_U2_PUNTILLO = one("prueba-u2-puntillo-rhythm", "Prueba · Puntillo", 1, 72, [
+  [C4, 1.5], [C4, 0.5], [C4, 2],
+  [C4, 3], [C4, 1],
+  [C4, 1.5], [C4, 0.5], [C4, 1], [C4, 1],
+  [C4, 4],
+], "rhythm");
+TEST_U2.push(PRUEBA_U2_PUNTILLO);
+
+/** Prueba del nivel 4 (017): los temas nuevos del nivel 3. */
+TEST_N4.push(
+  def("prueba-n4-agudas-reading", "Prueba · Notas agudas", 3, 72, { n: [[72, 1], [76, 1], [79, 2], [81, 1], [79, 1], [76, 2], [74, 1], [72, 1], [71, 2], [72, 4]] }),
+  def("prueba-n4-alteraciones-reading", "Prueba · Alteraciones", 3, 72, { n: [[64, 1], [66, 1], [67, 2], [68, 1], [69, 1], [70, 1], [69, 1], [67, 1], [66, 1], [64, 2]] }),
+  def("prueba-n4-prolongacion-rhythm", "Prueba · Notas ligadas", 3, 72, { n: [[60, 2], [62, 2], [64, 6], [62, 2], [60, 4]] }),
+  def("prueba-n4-pulgar-position", "Prueba · Paso del pulgar", 3, 72, {
+    n: [[60, 1, { f: 1 }], [62, 1, { f: 2 }], [64, 1, { f: 3 }], [65, 1, { f: 1 }], [67, 1, { f: 2 }], [69, 1, { f: 3 }], [71, 1, { f: 4 }], [72, 1, { f: 5 }], [72, 4]],
+  }),
+  def("prueba-n4-anacrusa-rhythm", "Prueba · Anacrusa", 3, 80, { bar: 3, n: [[0, 2], [67, 1], [72, 2], [71, 1], [69, 2], [67, 1], [69, 3]] }),
+);
+
 /** Todos los ejercicios (lecciones y pruebas), para validarlos juntos. */
 export const EXERCISES: SongDef[] = [
   POSICION_DO, PENTAGRAMA, PULSO, REDONDAS, PASOS_SALTOS,
@@ -285,4 +393,5 @@ export const EXERCISES: SongDef[] = [
   DOS_MANOS, TRES_CUARTOS, ARMADURA, PEDAL, LIGADURAS,
   SEIS_OCHOS, SEMICORCHEAS, DOS_VOCES, DOS_CLAVES, ARPEGIOS,
   ...TEST_N3, ...TEST_N4,
+  AGUDAS, ALTERACIONES, PROLONGACION, PULGAR, CORCHEA_PUNTILLO, RE_MAYOR, CLAVE_FA_EXTREMOS,
 ];

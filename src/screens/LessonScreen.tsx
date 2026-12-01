@@ -9,6 +9,7 @@ import { TopBar } from "../components/TopBar";
 import { Practice } from "../components/Practice";
 import type { Route } from "../router";
 import { PlanView } from "./PlanView";
+import type { PrepareSpec } from "../course/types";
 
 interface Props {
   songId: string;
@@ -97,3 +98,23 @@ function LessonView({ songId, back, onSession, plan, part }: { songId: string; b
   );
 }
 
+
+/**
+ * «Prepara» (017, US5): la canción con el bucle ya puesto en sus compases difíciles. Es opcional:
+ * no guarda estrellas de la canción ni del Curso ni cuenta como intento; el tiempo sí suma.
+ */
+export function PrepareView({ songId, spec, back, onSession }: { songId: string; spec: PrepareSpec; back: Route; onSession?(): void }) {
+  const song = findSong(songId);
+  const prepared = useMemo(() => (song ? { ...song, title: `Prepara: ${song.title}` } : null), [song]);
+  if (!prepared) return <LessonScreen songId={songId} back={back} />;
+  const hint = `Compases ${spec.from}–${spec.to}: ${spec.text} Repítelos en bucle hasta que salgan; luego toca la canción entera.`;
+  return (
+    <Practice
+      song={prepared}
+      back={back}
+      initialLoop={{ from: spec.from - 1, to: spec.to - 1 }}
+      hint={{ listen: hint, learn: hint, play: hint }}
+      onStep={() => onSession?.()}
+    />
+  );
+}

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { courseState, findItem, lessonProgress } from "./state";
+import { courseState, findItem, legacyOpened, lessonProgress, openedLevels } from "./state";
 import { LEVELS } from "./content";
 import type { CourseItem, CourseProgress, Level, LevelN } from "./types";
 import type { SongDef } from "../music/types";
 
 const ex: SongDef = { id: "x", title: "x", level: "Curso", tempo: 80, n: [[60, 4]] };
-const L = (id: string): Extract<CourseItem, { type: "lesson" }> => ({ type: "lesson", id, lesson: { id, block: "reading", title: id, pages: [], exercise: ex } });
+const L = (id: string): Extract<CourseItem, { type: "lesson" }> => ({ type: "lesson", id, lesson: { id, block: "reading", title: id, pages: [], exercise: ex, teaches: [] } });
 const T = (id: string): Extract<CourseItem, { type: "tip" }> => ({ type: "tip", id, tip: { id, level: 1, title: id, text: "", art: null } });
 const S = (id: string, songId: string): Extract<CourseItem, { type: "song" }> => ({ type: "song", id, songId, recommended: false });
 const I = (id: string): Extract<CourseItem, { type: "independence" }> => ({ type: "independence", id, song: ex, needsMidi: true });
@@ -58,6 +58,27 @@ describe("courseState: apertura de niveles (FR-004, FR-005)", () => {
   });
 });
 
+describe("niveles ya abiertos (017, research R7)", () => {
+  // «b2» es una lección nueva (o movida) de 017 en el nivel 1
+  const N: Extract<CourseItem, { type: "lesson" }> = { ...L("b2"), lesson: { ...L("b2").lesson, added: "017" } };
+  const LV17: Level[] = [lv(1, { lessons: [L("a"), L("b"), N] }), lv(2, { lessons: [L("c")] }), lv(3), lv(4)];
+
+  it("un nivel apuntado en `opened` sigue abierto aunque falten lecciones", () => {
+    expect(courseState(LV17, cp({ opened: { "2": true } }), {}, true).levels[2].open).toBe(true);
+  });
+
+  it("la migración ignora las lecciones de 017; un alumno nuevo sí las necesita", () => {
+    const old = cp({ best: { a: 2, b: 3 } });
+    expect(legacyOpened(LV17, old)).toEqual({ "2": true });
+    expect(courseState(LV17, old, {}, true).levels[2].open).toBe(false);
+    expect(openedLevels(LV17, cp({ best: { a: 2, b: 3, b2: 2 } }))).toEqual({ "2": true });
+  });
+
+  it("las estrellas guardadas de una lección movida cuentan", () => {
+    expect(courseState(LV17, cp({ best: { a: 2, b: 2, b2: 3 } }), {}, true).levels[2].open).toBe(true);
+  });
+});
+
 describe("courseState: elementos y avance (FR-006)", () => {
   it("consejos vistos, lecciones y canciones superadas quedan hechos", () => {
     const s = courseState(LV, cp({ seen: { t1: true }, best: { a: 3, b: 1 } }), { cinco: 2 }, true);
@@ -92,7 +113,7 @@ describe("courseState: elementos y avance (FR-006)", () => {
 describe("Curso real (FR-023, FR-024)", () => {
   it("la U1 es el nivel 1 y las U2 y U3 forman el nivel 2, con sus ids", () => {
     expect(findItem(LEVELS, "l-posicion-do")?.level.n).toBe(1);
-    expect(findItem(LEVELS, "l-puntillo")?.level.n).toBe(2);
+    expect(findItem(LEVELS, "l-puntillo")?.level.n).toBe(1); // 017: antes de la Oda
     expect(findItem(LEVELS, "l-cambios")?.level.n).toBe(2);
     expect(findItem(LEVELS, "consejo-metronomo")?.level.n).toBe(2);
     expect(findItem(LEVELS, "hito-oda")).toMatchObject({ path: "songs", level: { n: 1 }, item: { recommended: true } });
@@ -108,9 +129,9 @@ describe("Curso real (FR-023, FR-024)", () => {
     expect(s.levels[3].open).toBe(false);
   });
 
-  it("el nivel 1 tiene 5 lecciones y la tarjeta de Inicio las cuenta", () => {
+  it("el nivel 1 tiene 6 lecciones (017: con el puntillo) y la tarjeta de Inicio las cuenta", () => {
     const s = courseState(LEVELS, cp({ best: { "l-pulso": 2 } }), {}, false);
-    expect(lessonProgress(LEVELS[0], s)).toEqual({ done: 1, total: 5 });
+    expect(lessonProgress(LEVELS[0], s)).toEqual({ done: 1, total: 6 });
   });
 });
 

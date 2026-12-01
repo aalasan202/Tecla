@@ -296,6 +296,7 @@ export const MORE: SongDef[] = [
   {
     // los arpegios de la izquierda se alternan con la derecha, como en el original (3/8 escrito en 3/4)
     id: "elisa2", title: "Para Elisa a dos manos", level: "Nivel 4 · Beethoven · Arpegios · Pedal", tempo: 66, bar: 3, px: 64,
+    minor: true,
     origin: "Ludwig van Beethoven (1770–1827), WoO 59, 1810; fragmento",
     r: [[0, 2], [76, 0.5], [75, 0.5],
       ...E_TURN, [69, 1], [0, 0.5], [60, 0.5], [64, 0.5], [69, 0.5],
@@ -362,6 +363,7 @@ export const MORE: SongDef[] = [
   {
     // la anacrusa se completa con silencio; tempo en negras con puntillo
     id: "greensleeves-completa", title: "Greensleeves completa", level: "Nivel 4 · Popular inglesa · 6/8 · Pieza larga · Pedal", tempo: 50, time: "6/8",
+    minor: true,
     origin: "Popular inglesa, s. XVI; arreglo del proyecto",
     // estrofa y estribillo dos veces; la segunda, con la izquierda en negras con puntillo
     r: [[0, 2.5], [69, 0.5], ...GREEN_VERSE, ...GREEN_CHORUS, [69, 2.5], [69, 0.5], ...GREEN_VERSE, ...GREEN_CHORUS, [69, 3]],

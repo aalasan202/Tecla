@@ -4,7 +4,7 @@ import type { CourseItem, CourseProgress, Level, LevelN } from "./types";
 import type { SongDef } from "../music/types";
 
 const ex: SongDef = { id: "x", title: "x", level: "Curso", tempo: 80, n: [[60, 4]] };
-const L = (id: string): Extract<CourseItem, { type: "lesson" }> => ({ type: "lesson", id, lesson: { id, block: "reading", title: id, pages: [], exercise: ex } });
+const L = (id: string): Extract<CourseItem, { type: "lesson" }> => ({ type: "lesson", id, lesson: { id, block: "reading", title: id, pages: [], exercise: ex, teaches: [] } });
 const S = (id: string): Extract<CourseItem, { type: "song" }> => ({ type: "song", id, songId: id, recommended: false });
 const I = (id: string): Extract<CourseItem, { type: "independence" }> => ({ type: "independence", id, song: ex, needsMidi: true });
 const SC = (id: string): Extract<CourseItem, { type: "scale" }> => ({ type: "scale", id, scale: { tonic: "C", mode: "major", hand: "R", tempos: [60, 80, 100] } });
@@ -65,6 +65,21 @@ describe("Siguiente recomendado (FR-008–010)", () => {
       p = { ...p, best, recent: [...(p.recent ?? []), r.itemId].slice(-6) };
     }
     expect(paths.size).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("la canción recomendada espera a su lección (017, research R6)", () => {
+  const H: Extract<CourseItem, { type: "song" }> = { type: "song", id: "h", songId: "h", recommended: true, after: "b" };
+  const LVH: Level[] = [lv(1, { lessons: [L("a"), L("b")], songs: [H] })];
+  const recH = (p: CourseProgress) => courseState(LVH, p, {}, false).recommended;
+
+  it("con su lección pendiente no se propone, aunque toque el camino de canciones", () => {
+    expect(recH(cp({ best: { a: 2 }, recent: ["a", "x"] }))?.itemId).toBe("b");
+    expect(recH(cp({ best: { a: 2 }, recent: ["a", "a"] }))?.itemId).not.toBe("h");
+  });
+
+  it("con su lección hecha, sí", () => {
+    expect(recH(cp({ best: { a: 2, b: 2 } }))?.itemId).toBe("h");
   });
 });
 
